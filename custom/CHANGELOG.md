@@ -23,6 +23,10 @@ Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel 
   - *Dunkel erzwingen* – Farbumkehr für Seiten ohne dunkles Design, Bilder und Videos bleiben normal
   - *Hell*
 - Lesezeichen, Startseite und Nachtmodus werden im Benutzerkonto gespeichert und gelten auf allen Geräten.
+- **Angemeldet bleiben:** Der Browser behält Cookies, Local Storage und Anmeldungen dauerhaft
+  (Ordner `browser/` im Nexterm-Datenverzeichnis), auch Sitzungs-Cookies ohne Ablaufdatum (z. B. Proxmox).
+  Gleichzeitig geöffnete Browser bekommen getrennte Profile (bis zu 8). Hinweis: Die Anmeldungen gelten
+  für alle Nexterm-Benutzer gemeinsam, da die Engine dem Browser den Benutzer nicht mitteilt.
 
 **Seitenleiste**
 - Kompakter (schmaler, kleinere Knöpfe).

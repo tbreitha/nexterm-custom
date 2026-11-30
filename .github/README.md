@@ -6,7 +6,7 @@ Extended build of **[Nexterm](https://github.com/gnmyt/Nexterm)** (MIT) – the 
 **Additions on top of the official release**
 
 - 🎙️ **Microphone for RDP sessions** – forward the browser microphone to the remote desktop (per-server switch)
-- 🌐 **Built-in browser** – sidebar button, bookmarks bar, start page, dark mode (site theme / forced / light)
+- 🌐 **Built-in browser** – sidebar button, bookmarks bar, start page, dark mode (site theme / forced / light), stays logged in (persistent cookies & storage)
 - 🎨 **Sidebar** – more compact, coloured tiles, quick light/dark toggle
 - 🐛 **Fix** – pages such as Grafana stayed empty in the built-in browser (webview started with locale `C`)
 
