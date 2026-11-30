@@ -453,6 +453,7 @@ module.exports.listEntries = async (accountId) => {
                 notes: config?.notes || "",
                 showNoteInList: Boolean(config?.showNoteInList),
                 displayScale: config?.displayScale,
+                enableAudioInput: config?.enableAudioInput === true,
             };
         }
 

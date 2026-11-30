@@ -1,4 +1,4 @@
-import { mdiMonitorDashboard, mdiVolumeHigh } from "@mdi/js";
+import { mdiMicrophone, mdiMonitorDashboard, mdiVolumeHigh } from "@mdi/js";
 import { useTranslation } from "react-i18next";
 import SelectBox from "@/common/components/SelectBox";
 import { PERFORMANCE_TOGGLES } from "../utils/configDefaults.js";
@@ -106,6 +106,13 @@ export const DisplayFields = ({ config, setConfig, fieldConfig }) => {
                                     description={t("servers.dialog.settings.audio.enableAudioDesc")}
                                     checked={config.enableAudio !== false}
                                     onChange={(value) => update({ enableAudio: value })} />
+                    )}
+                    {fieldConfig.showAudioSettings && fieldConfig.showRdpSecurity && (
+                        <SettingRow id="enable-audio-input" icon={mdiMicrophone} configKey="enableAudioInput"
+                                    label={t("servers.dialog.settings.audio.enableAudioInput")}
+                                    description={t("servers.dialog.settings.audio.enableAudioInputDesc")}
+                                    checked={config.enableAudioInput === true}
+                                    onChange={(value) => update({ enableAudioInput: value })} />
                     )}
                     {fieldConfig.showPerformanceSettings && PERFORMANCE_TOGGLES.map(({ key, defaultOn }) => (
                         <SettingRow key={key} id={`perf-${key}`} configKey={key}
