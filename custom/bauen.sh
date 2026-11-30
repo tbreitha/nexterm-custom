@@ -1,0 +1,89 @@
+#!/bin/bash
+# Baut nexterm-custom (offizielles Nexterm + eigene Änderungen) auf einem Docker-Host.
+#
+# Aufruf:  custom/bauen.sh [TAG]      ohne TAG: neueste Nexterm-Version auf GitHub
+#
+# Ist TAG neuer als custom/BASIS, werden die eigenen Commits per Git-Rebase auf
+# die neue Version übertragen. Gibt es dabei Konflikte, bricht das Skript ab,
+# ohne etwas zu bauen oder zu ändern. Danach den Nexterm-Container neu starten.
+#
+# Einstellungen stehen in custom/bauen.conf (nicht im Repo, Vorlage: bauen.conf.beispiel).
+set -euo pipefail
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+[ -f custom/bauen.conf ] || { echo "!! custom/bauen.conf fehlt – Vorlage: custom/bauen.conf.beispiel" >&2; exit 1; }
+# shellcheck source=/dev/null
+. custom/bauen.conf
+HOST="${BUILD_HOST:?BUILD_HOST in custom/bauen.conf setzen}"
+ZIEL="${BUILD_DIR:-/opt/nexterm-custom}"
+GHCR_PUSH="${GHCR_PUSH:-1}"
+
+[ "$(git branch --show-current)" = custom ] || { echo "!! Bitte auf Branch custom wechseln" >&2; exit 1; }
+git diff --quiet && git diff --cached --quiet || { echo "!! Ungespeicherte Änderungen – erst committen" >&2; exit 1; }
+
+git fetch -q upstream --tags
+BASIS=$(cat custom/BASIS)
+TAG="${1:-$(gh api repos/gnmyt/Nexterm/releases/latest --jq .tag_name)}"
+DTAG="${TAG#v}"   # Docker-Tags ohne führendes v
+
+if [ "$TAG" != "$BASIS" ]; then
+    echo "== Übertrage eigenen Änderungen von $BASIS auf $TAG"
+    git branch -f "custom-vor-$TAG" HEAD
+    if ! git rebase -q --onto "$TAG" "$BASIS" custom; then
+        git rebase --abort
+        echo "!! Konflikte beim Übertragen auf $TAG – nichts gebaut, Stand unverändert." >&2
+        echo "   (Sicherung des alten Stands: Branch custom-vor-$TAG)" >&2
+        exit 1
+    fi
+    echo "$TAG" > custom/BASIS
+    git commit -q -m "Basis: Nexterm $TAG" custom/BASIS
+fi
+
+REV=$(git rev-parse --short HEAD)
+echo "== Baue nexterm-custom:$DTAG-$REV"
+ssh "$HOST" "mkdir -p $ZIEL/bau-$DTAG-$REV"
+git archive --format=tar HEAD Dockerfile.custom client server engine/webview engine/cmake \
+        vendor/guacamole-client/guacamole-common-js \
+    | ssh "$HOST" "cd $ZIEL/bau-$DTAG-$REV && tar xf -"
+
+ssh "$HOST" "cd $ZIEL/bau-$DTAG-$REV && docker pull -q nexterm/aio:$DTAG >/dev/null && \
+    ALP=\$(docker run --rm --entrypoint cat nexterm/aio:$DTAG /etc/alpine-release | cut -d. -f1,2) && \
+    nice -n 10 docker build -q -f Dockerfile.custom --build-arg BASE_IMAGE=nexterm/aio:$DTAG \
+        --build-arg ALPINE_VERSION=\$ALP -t nexterm-custom:$DTAG-$REV -t nexterm-custom:latest . \
+        > $ZIEL/build-$DTAG-$REV.log 2>&1 || { tail -30 $ZIEL/build-$DTAG-$REV.log; exit 1; }"
+
+# Fertiges Image zusätzlich in die GitHub Container Registry laden (abschaltbar mit GHCR_PUSH=0).
+# Der Zugangsschlüssel geht nur über die SSH-Verbindung und wird danach wieder entfernt.
+GH_USER=$(gh api user --jq .login)
+# eigenes Repo ausdrücklich angeben (sonst nimmt gh evtl. das Original "upstream")
+REPO_SLUG=$(git remote get-url origin | sed -E 's#^https://github.com/##; s#\.git$##')
+IMG="ghcr.io/$GH_USER/nexterm-custom"
+[ "$GHCR_PUSH" = 1 ] && gh auth token | ssh "$HOST" "docker login ghcr.io -u $GH_USER --password-stdin >/dev/null 2>&1 && \
+    docker tag nexterm-custom:$DTAG-$REV $IMG:$DTAG-$REV && docker tag nexterm-custom:$DTAG-$REV $IMG:latest && \
+    docker push -q $IMG:$DTAG-$REV >/dev/null && docker push -q $IMG:latest >/dev/null; rc=\$?; \
+    docker logout ghcr.io >/dev/null 2>&1; exit \$rc" && echo "== hochgeladen: $IMG:$DTAG-$REV und :latest"
+
+git push -q --force-with-lease origin custom
+git tag -f "gebaut-$DTAG-$REV" >/dev/null && git push -q -f origin "gebaut-$DTAG-$REV"
+
+# GitHub-Release mit Changelog zu diesem Bau anlegen (bzw. aktualisieren)
+NOTES=$(mktemp)
+{
+    echo "Basis: offizielles Nexterm **$TAG** · Stand \`$REV\`"
+    echo
+    echo '```bash'
+    echo "docker pull $IMG:$DTAG-$REV"
+    echo '```'
+    echo
+    echo "In der Compose-Datei: \`image: $IMG:latest\`"
+    echo
+    tail -n +2 custom/CHANGELOG.md
+} > "$NOTES"
+if gh release view -R "$REPO_SLUG" "gebaut-$DTAG-$REV" >/dev/null 2>&1; then
+    gh release edit -R "$REPO_SLUG" "gebaut-$DTAG-$REV" --title "nexterm-custom $DTAG ($REV)" --notes-file "$NOTES" --latest >/dev/null
+else
+    gh release create -R "$REPO_SLUG" "gebaut-$DTAG-$REV" --verify-tag --title "nexterm-custom $DTAG ($REV)" --notes-file "$NOTES" --latest >/dev/null
+fi
+rm -f "$NOTES"
+echo "== Release angelegt: gebaut-$DTAG-$REV"
+echo "== fertig: nexterm-custom:$DTAG-$REV (auch :latest) auf $HOST, Stand auf GitHub gesichert"
+echo "   Jetzt den Nexterm-Container neu starten bzw. den Stack neu deployen."
