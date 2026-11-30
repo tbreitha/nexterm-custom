@@ -52,6 +52,12 @@ ssh "$HOST" "cd $ZIEL/bau-$DTAG-$REV && docker pull -q nexterm/aio:$DTAG >/dev/n
         --build-arg ALPINE_VERSION=\$ALP --build-arg CUSTOM_VERSION=$CVER --build-arg CUSTOM_REV=$REV --build-arg NEXTERM_BASE=$TAG -t nexterm-custom:$DTAG-$REV -t nexterm-custom:latest . \
         > $ZIEL/build-$DTAG-$REV.log 2>&1 || { tail -30 $ZIEL/build-$DTAG-$REV.log; exit 1; }"
 
+# alte Images auf dem Docker-Host aufräumen: nur die neue und die vorherige Version bleiben
+# (lokal und als ghcr-Tag), dazu wird der Bau-Zwischenspeicher auf 1,5 GB begrenzt
+ssh "$HOST" "for repo in nexterm-custom \$(docker images --format '{{.Repository}}' | grep '/nexterm-custom\$' | sort -u); do \
+      docker images \$repo --format '{{.CreatedAt}}|{{.Repository}}:{{.Tag}}' | grep -v ':latest\$' | sort -r | tail -n +3 | cut -d'|' -f2 | xargs -r docker rmi >/dev/null 2>&1; \
+    done; docker image prune -f >/dev/null; docker builder prune -f --keep-storage 1.5GB >/dev/null" || true
+
 # alte Bau-Ordner und Logs auf dem Docker-Host aufräumen (die letzten 3 bleiben)
 ssh "$HOST" "cd $ZIEL && ls -dt bau-* 2>/dev/null | tail -n +4 | xargs -r rm -r; ls -t build-*.log 2>/dev/null | tail -n +4 | xargs -r rm -f"
 
