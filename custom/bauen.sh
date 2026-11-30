@@ -51,6 +51,9 @@ ssh "$HOST" "cd $ZIEL/bau-$DTAG-$REV && docker pull -q nexterm/aio:$DTAG >/dev/n
         --build-arg ALPINE_VERSION=\$ALP -t nexterm-custom:$DTAG-$REV -t nexterm-custom:latest . \
         > $ZIEL/build-$DTAG-$REV.log 2>&1 || { tail -30 $ZIEL/build-$DTAG-$REV.log; exit 1; }"
 
+# alte Bau-Ordner und Logs auf dem Docker-Host aufräumen (die letzten 3 bleiben)
+ssh "$HOST" "cd $ZIEL && ls -dt bau-* 2>/dev/null | tail -n +4 | xargs -r rm -r; ls -t build-*.log 2>/dev/null | tail -n +4 | xargs -r rm -f"
+
 # Fertiges Image zusätzlich in die GitHub Container Registry laden (abschaltbar mit GHCR_PUSH=0).
 # Der Zugangsschlüssel geht nur über die SSH-Verbindung und wird danach wieder entfernt.
 GH_USER=$(gh api user --jq .login)
