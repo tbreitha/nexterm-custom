@@ -4,6 +4,15 @@ Eigene Erweiterungen gegenüber dem offiziellen [Nexterm](https://github.com/gnm
 Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel zurück zu
 `nexterm/aio` ist jederzeit möglich.
 
+## V1.2 – Basis: Nexterm v1.2.3-BETA
+
+### Behoben
+
+- **Anmeldungen im eingebauten Browser gingen in weiteren Browser-Tabs verloren:** Jeder gleichzeitig geöffnete
+  Browser hatte ein eigenes Profil mit eigenen Cookies. Anmeldungen (Cookies, auch Sitzungs-Cookies) liegen jetzt in
+  einem **gemeinsamen Speicher** für alle Profile; parallel laufende Browser führen ihre Änderungen zusammen,
+  Abmeldungen werden übernommen. Übrige Webseiten-Daten (Local Storage usw.) bleiben je Profil getrennt.
+
 ## V1.1 – Basis: Nexterm v1.2.3-BETA
 
 ### Geändert
