@@ -136,6 +136,19 @@
     display: flex
     align-items: center
     flex-shrink: 0
+    border-radius: 0.4rem
+
+    &[draggable="true"]
+      cursor: grab
+
+    &--dragging
+      opacity: 0.4
+
+    &--drop-before
+      box-shadow: inset 2px 0 0 colors.$primary
+
+    &--drop-after
+      box-shadow: inset -2px 0 0 colors.$primary
 
     &:hover .browser-bookmarks__remove
       opacity: 1

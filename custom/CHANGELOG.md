@@ -16,7 +16,7 @@ Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel 
 **Eingebauter Browser**
 - Browser-Knopf in der linken Leiste: öffnet sofort einen Browser-Tab über den zuletzt per „Browser öffnen“ benutzten Server (sonst den ersten SSH-Server).
 - Lesezeichen: Stern in der Adresszeile speichert/entfernt die Seite; Lesezeichenleiste unter der Adresszeile
-  (Klick öffnet, Rechtsklick benennt um, × löscht).
+  (Klick öffnet, Rechtsklick benennt um, × löscht, mit gedrückter Maustaste an eine andere Stelle ziehen).
 - Startseite: Haus-Knopf legt die aktuelle Seite als Startseite fest; neue Browser-Tabs öffnen sie automatisch.
 - Nachtmodus mit drei Stufen (Knopf in der Adresszeile):
   - *Dunkel* – Webseiten mit eigenem dunklen Design schalten selbst um (Standard)
