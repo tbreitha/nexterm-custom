@@ -109,3 +109,99 @@
     transform: translateX(-100%)
   100%
     transform: translateX(300%)
+
+// eigene Erweiterung: Lesezeichenleiste
+.browser-toolbar__action--active
+  color: colors.$primary
+
+.browser-bookmarks
+  display: flex
+  align-items: center
+  gap: 0.25rem
+  flex-shrink: 0
+  height: 2rem
+  padding: 0 0.5rem
+  overflow-x: auto
+  overflow-y: hidden
+  border-bottom: 1px solid colors.$gray
+  background-color: colors.$lighter-background
+  user-select: none
+  scrollbar-width: none
+
+  &::-webkit-scrollbar
+    display: none
+
+  &__entry
+    position: relative
+    display: flex
+    align-items: center
+    flex-shrink: 0
+
+    &:hover .browser-bookmarks__remove
+      opacity: 1
+
+  &__item
+    display: flex
+    align-items: center
+    gap: 0.3rem
+    flex-shrink: 0
+    max-width: 14rem
+    height: 1.5rem
+    padding: 0 0.6rem
+    border: none
+    border-radius: 0.4rem
+    background-color: transparent
+    color: colors.$subtext
+    font-family: inherit
+    font-size: 0.75rem
+    font-weight: 600
+    cursor: pointer
+    transition: background-color 0.1s ease-out, color 0.1s ease-out
+
+    span
+      overflow: hidden
+      white-space: nowrap
+      text-overflow: ellipsis
+
+    &:hover:not(:disabled)
+      background-color: colors.$gray
+      color: colors.$white
+
+    &:disabled
+      opacity: 0.35
+      cursor: default
+
+    &--home
+      color: colors.$primary
+
+  &__remove
+    display: flex
+    align-items: center
+    justify-content: center
+    width: 1rem
+    height: 1rem
+    margin-left: -0.35rem
+    padding: 0
+    border: none
+    border-radius: 50%
+    background-color: transparent
+    color: colors.$subtext
+    cursor: pointer
+    opacity: 0
+    transition: opacity 0.1s ease-out, background-color 0.1s ease-out
+
+    &:hover:not(:disabled)
+      background-color: colors.$gray
+      color: colors.$white
+
+    &:disabled
+      display: none
+
+.browser-toolbar__action--mode-dark
+  color: #a78bfa
+
+.browser-toolbar__action--mode-force
+  color: #8b5cf6
+
+.browser-toolbar__action--mode-light
+  color: #f59e0b

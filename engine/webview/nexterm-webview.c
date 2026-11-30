@@ -375,8 +375,45 @@ static gchar *normalize_uri(const char *input) {
     return g_strdup_printf("http://%s", input);
 }
 
+/* eigene Erweiterung: Nachtmodus. "theme dark|light" setzt prefers-color-scheme,
+ * "forcedark on|off" legt fuer Seiten ohne eigenes dunkles Design einen
+ * Farbumkehr-Filter darueber (Bilder/Videos werden zurueckgedreht). */
+static const char *FORCE_DARK_CSS =
+    "html{filter:invert(0.9) hue-rotate(180deg)!important;background:#fff!important}"
+    "img,video,picture,canvas,iframe,embed,object,svg image,"
+    "[style*=\"background-image\"]{filter:invert(1) hue-rotate(180deg)!important}";
+static WebKitUserStyleSheet *force_dark_sheet = NULL;
+
+static void set_force_dark(webview_ctx *ctx, gboolean on) {
+    WebKitUserContentManager *ucm = webkit_web_view_get_user_content_manager(ctx->view);
+    if (on && force_dark_sheet == NULL) {
+        force_dark_sheet = webkit_user_style_sheet_new(FORCE_DARK_CSS,
+            WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_STYLE_LEVEL_USER, NULL, NULL);
+        webkit_user_content_manager_add_style_sheet(ucm, force_dark_sheet);
+    } else if (!on && force_dark_sheet != NULL) {
+        webkit_user_content_manager_remove_style_sheet(ucm, force_dark_sheet);
+        webkit_user_style_sheet_unref(force_dark_sheet);
+        force_dark_sheet = NULL;
+    }
+}
+
+static void set_dark_theme(gboolean dark) {
+    GtkSettings *gs = gtk_settings_get_default();
+    if (gs != NULL) g_object_set(gs, "gtk-application-prefer-dark-theme", dark, NULL);
+}
+
 static void handle_command(webview_ctx *ctx, const char *line) {
-    if (g_str_has_prefix(line, "navigate ")) {
+    if (g_str_has_prefix(line, "theme ")) {
+        set_dark_theme(g_strcmp0(line + strlen("theme "), "dark") == 0);
+    } else if (g_str_has_prefix(line, "forcedark ")) {
+        set_force_dark(ctx, g_strcmp0(line + strlen("forcedark "), "on") == 0);
+    } else if (g_str_has_prefix(line, "navigate nexterm:")) {
+        /* Die Engine laesst nur bekannte Befehle durch; eigene Befehle
+         * kommen deshalb als "navigate nexterm:<befehl>". */
+        const char *inner = line + strlen("navigate nexterm:");
+        if (g_str_has_prefix(inner, "theme ") || g_str_has_prefix(inner, "forcedark "))
+            handle_command(ctx, inner);
+    } else if (g_str_has_prefix(line, "navigate ")) {
         gchar *uri = normalize_uri(line + strlen("navigate "));
         load_uri(ctx, uri);
         g_free(uri);
