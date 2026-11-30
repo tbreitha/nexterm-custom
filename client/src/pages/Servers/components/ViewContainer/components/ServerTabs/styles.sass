@@ -374,3 +374,50 @@
 .progress-icon.page-favicon
   object-fit: contain
   border-radius: 0.2rem
+
+// ---------------------------------------------------------------------------
+// eigene Erweiterung: flachere, feinere Kopfleiste (nur Desktop)
+// ---------------------------------------------------------------------------
+@media (min-width: breakpoints.$tablet)
+  .server-tabs
+    padding: 0.2rem 0.4rem 0 0.4rem
+
+    svg
+      width: 1.3rem
+      height: 1.3rem
+
+    .layout-controls
+      gap: 0.15rem
+      margin-right: 0.6rem
+      padding-right: 0.6rem
+
+    .tabs
+      gap: 0.25rem
+
+      .server-tab
+        gap: 0.4rem
+        padding: 0.2rem 0.55rem
+
+        svg
+          width: 0.95rem
+          height: 0.95rem
+
+        .progress-circle
+          width: 26px
+          height: 26px
+
+          &.no-progress .progress-icon
+            width: 1.05rem
+            height: 1.05rem
+
+          svg
+            width: 26px
+            height: 26px
+
+        h2
+          font-size: 0.93rem
+          font-weight: 600
+          letter-spacing: 0.005em
+
+        .tab-actions .close-btn
+          padding: 0.15rem
