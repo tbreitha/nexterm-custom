@@ -4,6 +4,7 @@ const controlPlane = require("../lib/controlPlane/ControlPlaneServer");
 const logger = require("../utils/logger");
 const { TRUST_CLOSE_CODE, TRUST_CLOSE_REASON } = require("../utils/hostTrust");
 const { buildParticipant, createWriteGuard } = require("../utils/sessionParticipant");
+const { createAudioInputRelay } = require("../lib/AudioInputRelay");
 
 const SIZED_MONITOR = /\.size,\d+\.-?\d+,\d+\.-?\d+,\d+\.(-?\d+)/;
 const MOUSE_BUTTONS = /\.mouse,\d+\.\d+,\d+\.\d+,(\d+)\.(\d+);/;
@@ -101,10 +102,20 @@ const handleGuacJoin = async (ws, sessionId, ctx, pinnedMonitor = null) => {
         if (ws.readyState === ws.OPEN) ws.ping();
     }, 15000);
 
+    const audioRelay = pinnedMonitor === null ? createAudioInputRelay(masterClient, ws) : null;
+
     ws.on("message", (msg) => {
-        const msgStr = msg.toString();
+        let msgStr = msg.toString();
 
         if (!canWrite()) return;
+
+        if (audioRelay?.wants(msgStr)) {
+            msgStr = audioRelay.process(msgStr);
+            if (!msgStr) {
+                SessionManager.updateActivity(sessionId);
+                return;
+            }
+        }
 
         const sizedMonitor = sizedMonitorOf(msgStr);
         if (msgStr.includes(".key,")) SessionManager.markTyping(sessionId, ws);
@@ -129,6 +140,7 @@ const handleGuacJoin = async (ws, sessionId, ctx, pinnedMonitor = null) => {
 
     ws.on("close", () => {
         clearInterval(pingInterval);
+        audioRelay?.close();
         joinClient.close();
         SessionManager.unpinMonitor(sessionId, ws);
         SessionManager.removeWebSocket(sessionId, ws, isShared);

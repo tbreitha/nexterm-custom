@@ -21,6 +21,8 @@ import {
 import "./styles/guacamole.sass";
 import "./styles/automated-session.sass";
 
+const AUDIO_INPUT_MIMETYPE = "audio/L16;rate=44100,channels=2";
+
 const SIZE_RESEND_INTERVAL = 5000;
 const SIZE_CONFIRM_INTERVAL = 500;
 const SIZE_CONFIRM_ATTEMPTS = 6;
@@ -677,6 +679,29 @@ const GuacamoleRenderer = ({
         display.style.imageRendering = samplingFor(scaleRef.current);
         ref.current.appendChild(display);
 
+        // eigene Erweiterung: Mikrofon fuer RDP. guacd bestaetigt den Stream erst, wenn das
+        // entfernte System den Audio-Eingang oeffnet; erst dann fragt der
+        // Browser nach der Mikrofon-Freigabe.
+        const wantsAudioInput = isRdp
+            && (session.server?.enableAudioInput === true || session.server?.config?.enableAudioInput === true)
+            && !isShared && !session.joinSessionId && pinnedMonitor === null;
+        let audioInputRetry = null;
+        const requestAudioInput = () => {
+            if (!wantsAudioInput || isCleaningUp || clientRef.current !== client) return;
+            if (!Guacamole.AudioRecorder.isSupportedType(AUDIO_INPUT_MIMETYPE)) return;
+            const stream = client.createAudioStream(AUDIO_INPUT_MIMETYPE);
+            const recorder = Guacamole.AudioRecorder.getInstance(stream, AUDIO_INPUT_MIMETYPE);
+            console.info("[nexterm] Mikrofon-Stream angeboten", recorder ? "" : "(kein Recorder)");
+            if (!recorder) {
+                stream.sendEnd();
+                return;
+            }
+            recorder.onclose = () => {
+                clearTimeout(audioInputRetry);
+                audioInputRetry = setTimeout(requestAudioInput, 500);
+            };
+        };
+
         client.onaudio = (stream, mimetype) => {
             const audioPlayer = Guacamole.AudioPlayer.getInstance(stream, mimetype);
             if (audioPlayer) {
@@ -780,6 +805,7 @@ const GuacamoleRenderer = ({
                 resizeHandler();
                 rememberViewInset();
                 markSessionConnected?.(session.id);
+                requestAudioInput();
             }
             if (st === Guacamole.Client.State.DISCONNECTED || st === Guacamole.Client.State.ERROR) {
                 if (errorShownRef.current) return;
@@ -823,6 +849,7 @@ const GuacamoleRenderer = ({
 
         return () => {
             isCleaningUp = true;
+            clearTimeout(audioInputRetry);
             errorShownRef.current = false;
             cleanupClipboard?.();
             document.removeEventListener("keydown", handleKeyDown, true);
