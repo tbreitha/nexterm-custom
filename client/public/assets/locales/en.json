@@ -174,7 +174,13 @@
       "collapseTitle": "Collapse Sidebar",
       "logoutConfirmText": "This will log you out of the {{username}} account. Are you sure?",
       "starOnGitHub": "Star on GitHub",
-      "support": "Support"
+      "support": "Support",
+      "themeMode": {
+        "auto": "Appearance: automatic (click for light)",
+        "light": "Appearance: light (click for dark)",
+        "dark": "Appearance: dark (click for automatic)"
+      },
+      "openBrowser": "Open browser"
     },
     "quickAction": {
       "placeholder": "Search servers, snippets, or navigate...",
@@ -1949,7 +1955,9 @@
         },
         "audio": {
           "enableAudio": "Enable Audio",
-          "enableAudioDesc": "Stream audio from the remote system to your browser"
+          "enableAudioDesc": "Stream audio from the remote system to your browser",
+          "enableAudioInput": "Microphone",
+          "enableAudioInputDesc": "Forward your browser microphone to the remote system (the browser asks for permission on first use)"
         },
         "terminal": {
           "title": "Terminal Compatibility",
@@ -2251,7 +2259,19 @@
       "reload": "Reload",
       "stop": "Stop",
       "address": "Address",
-      "addressPlaceholder": "Enter an address"
+      "addressPlaceholder": "Enter an address",
+      "bookmarks": "Bookmarks",
+      "bookmarkAdd": "Add bookmark",
+      "bookmarkRemove": "Remove bookmark",
+      "bookmarkRename": "Bookmark name",
+      "bookmarkHint": "Right-click: rename",
+      "setHomepage": "Set as start page (click again to remove)",
+      "homepage": "Start page",
+      "darkMode": {
+        "light": "Web pages: light (click for dark)",
+        "dark": "Web pages: site dark theme (click to force dark)",
+        "force": "Web pages: force dark (click for light)"
+      }
     },
     "remoteDesktop": {
       "dropOverlay": "Drop files to upload to remote",

@@ -174,7 +174,13 @@
       "collapseTitle": "Seitenleiste ausblenden",
       "logoutConfirmText": "Du wirst aus dem Account {{username}} ausgeloggt. Möchtest du fortfahren?",
       "starOnGitHub": "Stern auf GitHub",
-      "support": "Unterstütze"
+      "support": "Unterstütze",
+      "themeMode": {
+        "auto": "Darstellung: automatisch (klicken für hell)",
+        "light": "Darstellung: hell (klicken für dunkel)",
+        "dark": "Darstellung: dunkel (klicken für automatisch)"
+      },
+      "openBrowser": "Browser öffnen"
     },
     "quickAction": {
       "placeholder": "Suche nach Servern, Snippets, oder navigiere...",
@@ -1943,7 +1949,9 @@
         },
         "audio": {
           "enableAudio": "Audio aktivieren",
-          "enableAudioDesc": "Streame Audio vom entfernten System auf deinen Browser"
+          "enableAudioDesc": "Streame Audio vom entfernten System auf deinen Browser",
+          "enableAudioInput": "Mikrofon",
+          "enableAudioInputDesc": "Leitet das Mikrofon deines Browsers an das entfernte System weiter (der Browser fragt beim ersten Zugriff nach der Freigabe)"
         },
         "terminal": {
           "title": "Terminal-Kompatibilität",
@@ -2245,7 +2253,19 @@
       "reload": "Aktuelle Seite neu laden",
       "stop": "Laden dieser Seite stoppen",
       "address": "Adresse",
-      "addressPlaceholder": "Adresse eingeben..."
+      "addressPlaceholder": "Adresse eingeben...",
+      "bookmarks": "Lesezeichen",
+      "bookmarkAdd": "Lesezeichen hinzufügen",
+      "bookmarkRemove": "Lesezeichen entfernen",
+      "bookmarkRename": "Name des Lesezeichens",
+      "bookmarkHint": "Rechtsklick: umbenennen",
+      "setHomepage": "Als Startseite festlegen (nochmal klicken: entfernen)",
+      "homepage": "Startseite",
+      "darkMode": {
+        "light": "Webseiten: hell (klicken für dunkel)",
+        "dark": "Webseiten: dunkles Design der Seite (klicken für „dunkel erzwingen“)",
+        "force": "Webseiten: dunkel erzwingen (klicken für hell)"
+      }
     },
     "remoteDesktop": {
       "dropOverlay": "Zieh die Dateien per Drag & Drop auf den Server, um sie hochzuladen",
