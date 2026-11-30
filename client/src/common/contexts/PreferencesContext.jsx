@@ -20,6 +20,7 @@ const PATH_TO_GROUP = {
     "files.confirmBeforeDelete": "files", "files.dragDropAction": "files", "files.openOnSingleClick": "files",
     "remoteDesktop.displayScale": "remoteDesktop",
     "general.language": "general",
+    "browser.homepage": "general", "browser.bookmarks": "general", "browser.server": "general", "browser.darkMode": "general",
 };
 
 const GROUP_PATHS = GROUPS.reduce((acc, g) => {

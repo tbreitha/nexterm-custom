@@ -46,6 +46,16 @@ const securitySchema = Joi.object({
     ignoreCertificateWarnings: Joi.boolean(),
 }).unknown(false);
 
+const browserSchema = Joi.object({
+    homepage: Joi.string().allow('').max(2000),
+    darkMode: Joi.string().valid('light', 'dark', 'force'),
+    server: Joi.alternatives().try(Joi.number().integer(), Joi.string().max(100)).allow(null),
+    bookmarks: Joi.array().max(200).items(Joi.object({
+        name: Joi.string().allow('').max(100).required(),
+        url: Joi.string().max(2000).required(),
+    }).unknown(false)),
+}).unknown(false);
+
 module.exports.preferencesValidation = Joi.object({
     terminal: terminalSchema,
     theme: themeSchema,
@@ -54,4 +64,5 @@ module.exports.preferencesValidation = Joi.object({
     general: generalSchema,
     sessions: sessionsSchema,
     security: securitySchema,
+    browser: browserSchema,
 }).unknown(false);

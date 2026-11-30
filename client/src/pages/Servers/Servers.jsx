@@ -61,7 +61,7 @@ export const Servers = () => {
     const { liveSessions } = useLiveSessions();
     const { getServerById, servers } = useContext(ServerContext);
     const { registerHandler, isConnected } = useContext(StateStreamContext);
-    const { autoReconnect, defaultDisplayScale } = usePreferences();
+    const { autoReconnect, defaultDisplayScale, get: getPref, set: setPref } = usePreferences();
     const defaultDisplayScaleRef = useRef(defaultDisplayScale);
     useEffect(() => {
         defaultDisplayScaleRef.current = defaultDisplayScale;
@@ -286,8 +286,40 @@ export const Servers = () => {
     };
 
     const openBrowser = async (server, identity) => {
-        initiateConnection({ server: getServerById(server), identity, type: "web" });
+        const entry = getServerById(server);
+        if (entry?.id) setPref("browser.server", entry.id);
+        initiateConnection({ server: entry, identity, type: "web" });
     };
+
+    // eigene Erweiterung: Browser-Knopf in der Seitenleiste. Nimmt den zuletzt fuer
+    // "Browser oeffnen" benutzten Server, sonst den ersten SSH-Server.
+    const findBrowserServer = () => {
+        const isSsh = (e) => e && e.type === "server" && (e.config?.protocol || e.protocol) === "ssh";
+        const all = [];
+        const walk = (entries) => (entries || []).forEach((e) => {
+            if (e.type === "folder" || e.type === "organization") walk(e.entries);
+            else all.push(e);
+        });
+        walk(servers);
+        const preferred = getPref("browser.server", null);
+        const fromPref = preferred ? all.find((e) => e.id === Number(preferred)) : null;
+        if (isSsh(fromPref)) return fromPref;
+        return all.find(isSsh) || null;
+    };
+
+    const openBrowserFromSidebar = () => {
+        if (!window.__nextermOpenBrowser || !servers?.length) return;
+        window.__nextermOpenBrowser = false;
+        const entry = findBrowserServer();
+        if (!entry) return;
+        initiateConnection({ server: entry, identity: entry.identities?.[0] ? { id: entry.identities[0] } : null, type: "web" });
+    };
+
+    useEffect(() => {
+        openBrowserFromSidebar();
+        window.addEventListener("nexterm-open-browser", openBrowserFromSidebar);
+        return () => window.removeEventListener("nexterm-open-browser", openBrowserFromSidebar);
+    });
 
     const performConnection = async (options, connectionReason = null) => {
         const { server, identity = null, type = null, directIdentity = null, scriptId = null, scriptName = null, placement = null, reconnectSessionId = null, reconnectKey: existingReconnectKey = null, connectionGeneration = null } = options;

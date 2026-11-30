@@ -1,14 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import Guacamole from "guacamole-common-js";
 import Icon from "@mdi/react";
-import { mdiArrowLeft, mdiArrowRight, mdiClose, mdiRefresh } from "@mdi/js";
+import { mdiArrowLeft, mdiArrowRight, mdiClose, mdiHome, mdiHomeEdit, mdiRefresh, mdiStar, mdiStarOutline, mdiWeatherSunny, mdiWeatherNight, mdiThemeLightDark } from "@mdi/js";
 import { useTranslation } from "react-i18next";
 import { textToBase64 } from "@/common/utils/base64.js";
+import { usePreferences } from "@/common/contexts/PreferencesContext.jsx";
 import GuacamoleRenderer from "./GuacamoleRenderer.jsx";
 import "./styles/browser.sass";
 
 const CLIPBOARD_POLL_INTERVAL = 500;
 const PIPE_NAME = "nexterm-browser";
+const BLANK_URIS = ["", "about:blank"];
+const MAX_BOOKMARK_NAME = 40;
+
+const normalizeUrl = (url) => (url || "").split("#")[0].replace(/\/+$/, "").toLowerCase();
+const sameUrl = (a, b) => normalizeUrl(a) === normalizeUrl(b);
+
+const bookmarkName = (title, uri) => {
+    let name = (title || "").trim();
+    if (!name) {
+        try { name = new URL(uri).host; } catch { name = uri; }
+    }
+    return name.length > MAX_BOOKMARK_NAME ? `${name.slice(0, MAX_BOOKMARK_NAME - 1)}…` : name;
+};
 
 const BrowserRenderer = (props) => {
     const { canControl = true, onPageInfo } = props;
@@ -21,6 +35,19 @@ const BrowserRenderer = (props) => {
 
     const pageInfoRef = useRef(onPageInfo);
     pageInfoRef.current = onPageInfo;
+
+    const { get, set } = usePreferences();
+    const homepage = get("browser.homepage", "") || "";
+    const bookmarks = Array.isArray(get("browser.bookmarks", [])) ? get("browser.bookmarks", []) : [];
+    // eigene Erweiterung: Nachtmodus fuer Webseiten: light | dark (Seiten-Design) | force (Farben umkehren)
+    const DARK_MODES = ["dark", "force", "light"];
+    const darkMode = DARK_MODES.includes(get("browser.darkMode", "dark")) ? get("browser.darkMode", "dark") : "dark";
+    const darkModeRef = useRef(darkMode);
+    darkModeRef.current = darkMode;
+    const homepageRef = useRef(homepage);
+    homepageRef.current = homepage;
+    const startedRef = useRef(false);
+    const titleRef = useRef("");
 
     const [address, setAddress] = useState("");
     const [state, setState] = useState({ uri: "", loading: false, canBack: false, canForward: false });
@@ -49,6 +76,9 @@ const BrowserRenderer = (props) => {
         if (message.event !== "state") return;
 
         pageInfoRef.current?.({ title: message.title || "" });
+        titleRef.current = message.title || "";
+
+        if (!BLANK_URIS.includes(message.uri || "")) startedRef.current = true;
 
         setState({
             uri: message.uri || "",
@@ -70,6 +100,35 @@ const BrowserRenderer = (props) => {
             reader.ontext = (text) => payload += text;
             reader.onend = () => handleEvent(payload);
         };
+    };
+
+    // eigene Erweiterung: Die Webview meldet ihren Startzustand, bevor die Oberflaeche
+    // verbunden ist. Deshalb die Startseite oeffnen, sobald die Verbindung
+    // steht - aber nur fuer einen in diesem Tab neu geoeffneten Browser.
+    const applyDarkMode = (mode) => {
+        sendCommand(`navigate nexterm:theme ${mode === "light" ? "light" : "dark"}`);
+        sendCommand(`navigate nexterm:forcedark ${mode === "force" ? "on" : "off"}`);
+    };
+
+    const cycleDarkMode = () => {
+        const next = DARK_MODES[(DARK_MODES.indexOf(darkMode) + 1) % DARK_MODES.length];
+        set("browser.darkMode", next);
+        applyDarkMode(next);
+    };
+
+    const handleConnected = (id) => {
+        props.markSessionConnected?.(id);
+        setTimeout(() => applyDarkMode(darkModeRef.current), 300);
+        const key = `nexterm-browser-started-${props.session?.id}`;
+        let seen = false;
+        try { seen = sessionStorage.getItem(key) === "1"; sessionStorage.setItem(key, "1"); } catch {}
+        if (seen || startedRef.current || !homepageRef.current || !canControl) return;
+        setTimeout(() => {
+            if (startedRef.current || !homepageRef.current) return;
+            startedRef.current = true;
+            if (!focusedRef.current) setAddress(homepageRef.current);
+            sendCommand(`navigate ${homepageRef.current}`);
+        }, 800);
     };
 
     const sendCommand = (command) => {
@@ -107,6 +166,33 @@ const BrowserRenderer = (props) => {
         inputRef.current?.blur();
     };
 
+    const currentUri = BLANK_URIS.includes(state.uri) ? "" : state.uri;
+    const currentBookmark = currentUri ? bookmarks.find((b) => sameUrl(b.url, currentUri)) : null;
+
+    const toggleBookmark = () => {
+        if (!currentUri) return;
+        if (currentBookmark) {
+            set("browser.bookmarks", bookmarks.filter((b) => b !== currentBookmark));
+        } else {
+            set("browser.bookmarks", [...bookmarks, { name: bookmarkName(titleRef.current, currentUri), url: currentUri }]);
+        }
+    };
+
+    const renameBookmark = (bookmark) => {
+        const name = window.prompt(t("servers.browser.bookmarkRename"), bookmark.name);
+        if (name === null || !name.trim()) return;
+        set("browser.bookmarks", bookmarks.map((b) => b === bookmark ? { ...b, name: name.trim().slice(0, 100) } : b));
+    };
+
+    const removeBookmark = (bookmark) => {
+        set("browser.bookmarks", bookmarks.filter((b) => b !== bookmark));
+    };
+
+    const setHomepage = () => {
+        if (!currentUri) return;
+        set("browser.homepage", sameUrl(homepage, currentUri) ? "" : currentUri);
+    };
+
     return (
         <div className="browser-renderer">
             <form className="browser-toolbar" onSubmit={submitAddress}>
@@ -138,10 +224,59 @@ const BrowserRenderer = (props) => {
                            }} />
                     {state.loading && <div className="browser-toolbar__progress" />}
                 </div>
+                <button type="button" className={`browser-toolbar__action${currentBookmark ? " browser-toolbar__action--active" : ""}`}
+                        disabled={!canControl || !currentUri}
+                        title={currentBookmark ? t("servers.browser.bookmarkRemove") : t("servers.browser.bookmarkAdd")}
+                        aria-label={currentBookmark ? t("servers.browser.bookmarkRemove") : t("servers.browser.bookmarkAdd")}
+                        onClick={toggleBookmark}>
+                    <Icon path={currentBookmark ? mdiStar : mdiStarOutline} size={0.8} />
+                </button>
+                <button type="button" className={`browser-toolbar__action browser-toolbar__action--mode-${darkMode}`}
+                        disabled={!canControl}
+                        title={t(`servers.browser.darkMode.${darkMode}`)} aria-label={t(`servers.browser.darkMode.${darkMode}`)}
+                        onClick={cycleDarkMode}>
+                    <Icon path={darkMode === "light" ? mdiWeatherSunny : darkMode === "force" ? mdiThemeLightDark : mdiWeatherNight} size={0.8} />
+                </button>
+                <button type="button" className={`browser-toolbar__action${homepage && sameUrl(homepage, currentUri) ? " browser-toolbar__action--active" : ""}`}
+                        disabled={!canControl || !currentUri}
+                        title={t("servers.browser.setHomepage")} aria-label={t("servers.browser.setHomepage")}
+                        onClick={setHomepage}>
+                    <Icon path={mdiHomeEdit} size={0.8} />
+                </button>
             </form>
+            {(homepage || bookmarks.length > 0) && (
+                <div className="browser-bookmarks" role="toolbar" aria-label={t("servers.browser.bookmarks")}>
+                    {homepage && (
+                        <button type="button" className="browser-bookmarks__item browser-bookmarks__item--home"
+                                disabled={!canControl} title={homepage}
+                                onClick={() => sendCommand(`navigate ${homepage}`)}>
+                            <Icon path={mdiHome} size={0.65} />
+                            <span>{t("servers.browser.homepage")}</span>
+                        </button>
+                    )}
+                    {bookmarks.map((bookmark, index) => (
+                        <div key={`${bookmark.url}-${index}`} className="browser-bookmarks__entry">
+                            <button type="button" className="browser-bookmarks__item" disabled={!canControl}
+                                    title={`${bookmark.url}\n${t("servers.browser.bookmarkHint")}`}
+                                    onClick={() => sendCommand(`navigate ${bookmark.url}`)}
+                                    onContextMenu={(event) => {
+                                        event.preventDefault();
+                                        if (canControl) renameBookmark(bookmark);
+                                    }}>
+                                <span>{bookmark.name}</span>
+                            </button>
+                            <button type="button" className="browser-bookmarks__remove" disabled={!canControl}
+                                    title={t("servers.browser.bookmarkRemove")} aria-label={t("servers.browser.bookmarkRemove")}
+                                    onClick={() => removeBookmark(bookmark)}>
+                                <Icon path={mdiClose} size={0.5} />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            )}
             <div className="browser-renderer__view">
                 <GuacamoleRenderer {...props} interceptPaste={false} sendScancodes={false}
-                                   onClientReady={handleClientReady} />
+                                   onClientReady={handleClientReady} markSessionConnected={handleConnected} />
             </div>
         </div>
     );
