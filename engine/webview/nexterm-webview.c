@@ -504,16 +504,31 @@ static gchar *pick_state_dir(void) {
     return NULL;
 }
 
-/* Sitzungs-Cookies (ohne Ablaufdatum) verwirft WebKit beim Beenden. Damit
- * Anmeldungen trotzdem bleiben, werden sie zusaetzlich in einer Datei gesichert
- * und beim Start wieder eingespielt. */
+/* Anmeldungen (Cookies) teilen sich alle Profile: cookies.sqlite und die
+ * Sitzungs-Cookie-Datei liegen im gemeinsamen Ordner NEXTERM_BROWSER_STATE.
+ * Sitzungs-Cookies (ohne Ablaufdatum) verwirft WebKit beim Beenden; sie werden
+ * zusaetzlich in einer Datei gesichert und beim Start wieder eingespielt. Beim
+ * Speichern wird mit den Eintraegen anderer laufender Browser zusammengefuehrt. */
 static gchar *session_cookie_file = NULL;
+static gchar *session_cookie_lock = NULL;
 static guint session_cookie_timer = 0;
+static GHashTable *known_keys = NULL; /* Cookies, die dieser Browser kennt (geladen oder selbst gesetzt) */
+
+static gchar *cookie_key(const char *domain, const char *path, const char *name) {
+    return g_strdup_printf("%s\t%s\t%s", domain, path, name);
+}
+
+static gchar *line_key(const char *line) {
+    gchar **f = g_strsplit(line, "\t", 7);
+    gchar *k = g_strv_length(f) == 7 ? cookie_key(f[0], f[1], f[5]) : NULL;
+    g_strfreev(f);
+    return k;
+}
 
 static void on_all_cookies(GObject *source, GAsyncResult *res, gpointer user_data) {
     (void) user_data;
     GList *cookies = webkit_cookie_manager_get_all_cookies_finish(WEBKIT_COOKIE_MANAGER(source), res, NULL);
-    GString *out = g_string_new(NULL);
+    GHashTable *mine = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
     for (GList *l = cookies; l != NULL; l = l->next) {
         SoupCookie *c = l->data;
         if (soup_cookie_get_expires(c) != NULL) continue; /* dauerhafte Cookies speichert WebKit selbst */
@@ -521,16 +536,39 @@ static void on_all_cookies(GObject *source, GAsyncResult *res, gpointer user_dat
         const char *domain = soup_cookie_get_domain(c), *path = soup_cookie_get_path(c);
         if (!name || !value || !domain || !path) continue;
         if (strpbrk(name, "\t\n") || strpbrk(value, "\t\n") || strpbrk(domain, "\t\n") || strpbrk(path, "\t\n")) continue;
-        g_string_append_printf(out, "%s\t%s\t%d\t%d\t%d\t%s\t%s\n", domain, path,
+        gchar *k = cookie_key(domain, path, name);
+        g_hash_table_add(known_keys, g_strdup(k));
+        g_hash_table_replace(mine, k, g_strdup_printf("%s\t%s\t%d\t%d\t%d\t%s\t%s\n", domain, path,
                                soup_cookie_get_secure(c) ? 1 : 0, soup_cookie_get_http_only(c) ? 1 : 0,
-                               (int) soup_cookie_get_same_site_policy(c), name, value);
+                               (int) soup_cookie_get_same_site_policy(c), name, value));
     }
     g_list_free_full(cookies, (GDestroyNotify) soup_cookie_free);
-    gchar *tmp = g_strconcat(session_cookie_file, ".tmp", NULL);
+
+    int lfd = open(session_cookie_lock, O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (lfd >= 0) flock(lfd, LOCK_EX);
+    GString *out = g_string_new(NULL);
+    /* Eintraege anderer Browser behalten; eigene (auch geloeschte) ersetzt der eigene Stand */
+    gchar *content = NULL;
+    if (g_file_get_contents(session_cookie_file, &content, NULL, NULL)) {
+        gchar **lines = g_strsplit(content, "\n", -1);
+        for (int i = 0; lines[i] != NULL; i++) {
+            gchar *k = line_key(lines[i]);
+            if (k != NULL && !g_hash_table_contains(known_keys, k)) g_string_append_printf(out, "%s\n", lines[i]);
+            g_free(k);
+        }
+        g_strfreev(lines);
+        g_free(content);
+    }
+    GHashTableIter it; gpointer key, val;
+    g_hash_table_iter_init(&it, mine);
+    while (g_hash_table_iter_next(&it, &key, &val)) g_string_append(out, (const char *) val);
+    gchar *tmp = g_strdup_printf("%s.%d.tmp", session_cookie_file, (int) getpid());
     if (g_file_set_contents_full(tmp, out->str, out->len, G_FILE_SET_CONTENTS_NONE, 0600, NULL))
         g_rename(tmp, session_cookie_file);
     g_free(tmp);
+    if (lfd >= 0) close(lfd);
     g_string_free(out, TRUE);
+    g_hash_table_destroy(mine);
 }
 
 static gboolean save_session_cookies(gpointer user_data) {
@@ -559,6 +597,7 @@ static void load_session_cookies(WebKitCookieManager *cm) {
                 soup_cookie_set_same_site_policy(c, (SoupSameSitePolicy) atoi(f[4]));
                 webkit_cookie_manager_add_cookie(cm, c, NULL, NULL, NULL);
                 soup_cookie_free(c);
+                g_hash_table_add(known_keys, cookie_key(f[0], f[1], f[5]));
             }
         }
         g_strfreev(f);
@@ -567,12 +606,14 @@ static void load_session_cookies(WebKitCookieManager *cm) {
     g_free(content);
 }
 
-static void setup_persistent_cookies(WebKitNetworkSession *session, const char *data_dir) {
+static void setup_persistent_cookies(WebKitNetworkSession *session, const char *state_root) {
     WebKitCookieManager *cm = webkit_network_session_get_cookie_manager(session);
-    gchar *db = g_build_filename(data_dir, "cookies.sqlite", NULL);
+    known_keys = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+    gchar *db = g_build_filename(state_root, "cookies.sqlite", NULL);
     webkit_cookie_manager_set_persistent_storage(cm, db, WEBKIT_COOKIE_PERSISTENT_STORAGE_SQLITE);
     g_free(db);
-    session_cookie_file = g_build_filename(data_dir, "sitzungs-cookies.txt", NULL);
+    session_cookie_file = g_build_filename(state_root, "sitzungs-cookies.txt", NULL);
+    session_cookie_lock = g_build_filename(state_root, ".cookies.lock", NULL);
     load_session_cookies(cm);
     g_signal_connect(cm, "changed", G_CALLBACK(on_cookies_changed), NULL);
 }
@@ -602,7 +643,7 @@ int main(int argc, char **argv) {
     g_autofree gchar *cache_dir = profile_dir ? g_build_filename(profile_dir, "cache", NULL) : NULL;
     if (data_dir != NULL) g_mkdir_with_parents(data_dir, 0700);
     WebKitNetworkSession *session = webkit_network_session_new(data_dir, cache_dir);
-    if (state_dir != NULL) setup_persistent_cookies(session, data_dir);
+    if (state_dir != NULL) setup_persistent_cookies(session, g_getenv("NEXTERM_BROWSER_STATE"));
 
     if (proxy_uri != NULL) {
         const gchar *ignore_hosts[] = {NULL};
