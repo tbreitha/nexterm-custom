@@ -2264,7 +2264,7 @@
       "bookmarkAdd": "Add bookmark",
       "bookmarkRemove": "Remove bookmark",
       "bookmarkRename": "Bookmark name",
-      "bookmarkHint": "Right-click: rename",
+      "bookmarkHint": "Right-click: rename · Drag: move",
       "setHomepage": "Set as start page (click again to remove)",
       "homepage": "Start page",
       "darkMode": {

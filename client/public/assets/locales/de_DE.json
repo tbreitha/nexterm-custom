@@ -2258,7 +2258,7 @@
       "bookmarkAdd": "Lesezeichen hinzufügen",
       "bookmarkRemove": "Lesezeichen entfernen",
       "bookmarkRename": "Name des Lesezeichens",
-      "bookmarkHint": "Rechtsklick: umbenennen",
+      "bookmarkHint": "Rechtsklick: umbenennen · Ziehen: verschieben",
       "setHomepage": "Als Startseite festlegen (nochmal klicken: entfernen)",
       "homepage": "Startseite",
       "darkMode": {

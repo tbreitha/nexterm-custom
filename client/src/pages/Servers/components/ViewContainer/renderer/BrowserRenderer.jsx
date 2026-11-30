@@ -51,6 +51,9 @@ const BrowserRenderer = (props) => {
 
     const [address, setAddress] = useState("");
     const [state, setState] = useState({ uri: "", loading: false, canBack: false, canForward: false });
+    // eigene Erweiterung: Lesezeichen per Ziehen sortieren
+    const [dragFrom, setDragFrom] = useState(null);
+    const [dropAt, setDropAt] = useState(null);
 
     const handleEvent = (payload) => {
         let message;
@@ -184,6 +187,41 @@ const BrowserRenderer = (props) => {
         set("browser.bookmarks", bookmarks.map((b) => b === bookmark ? { ...b, name: name.trim().slice(0, 100) } : b));
     };
 
+    const moveBookmark = (from, to) => {
+        if (from === null || to === null || from === to || from + 1 === to) return;
+        const list = [...bookmarks];
+        const [moved] = list.splice(from, 1);
+        list.splice(to > from ? to - 1 : to, 0, moved);
+        set("browser.bookmarks", list);
+    };
+
+    const dragHandlers = (index) => ({
+        draggable: canControl,
+        onDragStart: (event) => {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", bookmarks[index]?.url || "");
+            setDragFrom(index);
+        },
+        onDragOver: (event) => {
+            if (dragFrom === null) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            const rect = event.currentTarget.getBoundingClientRect();
+            setDropAt(event.clientX < rect.left + rect.width / 2 ? index : index + 1);
+        },
+        onDrop: (event) => {
+            if (dragFrom === null) return;
+            event.preventDefault();
+            moveBookmark(dragFrom, dropAt);
+            setDragFrom(null);
+            setDropAt(null);
+        },
+        onDragEnd: () => {
+            setDragFrom(null);
+            setDropAt(null);
+        },
+    });
+
     const removeBookmark = (bookmark) => {
         set("browser.bookmarks", bookmarks.filter((b) => b !== bookmark));
     };
@@ -255,7 +293,8 @@ const BrowserRenderer = (props) => {
                         </button>
                     )}
                     {bookmarks.map((bookmark, index) => (
-                        <div key={`${bookmark.url}-${index}`} className="browser-bookmarks__entry">
+                        <div key={`${bookmark.url}-${index}`} {...dragHandlers(index)}
+                             className={`browser-bookmarks__entry${dragFrom === index ? " browser-bookmarks__entry--dragging" : ""}${dragFrom !== null && dropAt === index && dropAt !== dragFrom && dropAt !== dragFrom + 1 ? " browser-bookmarks__entry--drop-before" : ""}${dragFrom !== null && dropAt === index + 1 && index === bookmarks.length - 1 && dropAt !== dragFrom + 1 ? " browser-bookmarks__entry--drop-after" : ""}`}>
                             <button type="button" className="browser-bookmarks__item" disabled={!canControl}
                                     title={`${bookmark.url}\n${t("servers.browser.bookmarkHint")}`}
                                     onClick={() => sendCommand(`navigate ${bookmark.url}`)}
