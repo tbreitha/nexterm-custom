@@ -1,6 +1,6 @@
 import "./styles.sass";
 import NextermLogo from "@/common/components/NextermLogo";
-import { mdiCog, mdiLogout, mdiStarOutline, mdiLifebuoy, mdiServerNetwork, mdiPlus, mdiClose } from "@mdi/js";
+import { mdiCog, mdiLogout, mdiStarOutline, mdiLifebuoy, mdiServerNetwork, mdiPlus, mdiClose, mdiWeatherSunny, mdiWeatherNight, mdiThemeLightDark, mdiWeb, mdiServer, mdiChartBox, mdiCodeBraces, mdiShieldCheck } from "@mdi/js";
 import Icon from "@mdi/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useContext, useState, useRef, useEffect } from "react";
@@ -19,12 +19,26 @@ import { getServers, getActiveServerId, getServerDisplayName, switchServer, remo
 import { getAvatarLabel } from "@/common/utils/avatar.js";
 import { formatDemoTime, isDemoGuest, useDemoCountdown } from "@/common/utils/demo.js";
 
+// eigene Erweiterung: gefuellte Symbole fuer die farbigen Menuekacheln
+const NAV_ICONS = { servers: mdiServer, monitoring: mdiChartBox, snippets: mdiCodeBraces, audit: mdiShieldCheck };
+
 export const Sidebar = ({ onToggleCollapse }) => {
     const { t } = useTranslation();
     const location = useLocation();
     const navigate = useNavigate();
     const { logout, isConnectorMode, user, setAddingServer, hasPermission } = useContext(UserContext);
-    const { uiScale } = usePreferences();
+    const { uiScale, themeMode, setTheme } = usePreferences();
+    // eigene Erweiterung: schneller Umschalter Automatisch -> Hell -> Dunkel
+    const THEME_CYCLE = { auto: "light", light: "dark", dark: "auto", oled: "auto" };
+    const themeIcon = themeMode === "light" ? mdiWeatherSunny : (themeMode === "dark" || themeMode === "oled") ? mdiWeatherNight : mdiThemeLightDark;
+    const themeLabel = t(`common.sidebar.themeMode.${themeMode === "oled" ? "dark" : themeMode}`);
+    const cycleTheme = () => setTheme(THEME_CYCLE[themeMode] || "auto");
+    // eigene Erweiterung: Browser-Knopf – oeffnet auf der Server-Seite eine Browser-Sitzung
+    const openBrowserTab = () => {
+        window.__nextermOpenBrowser = true;
+        if (!location.pathname.startsWith("/servers")) navigate("/servers");
+        window.dispatchEvent(new CustomEvent("nexterm-open-browser"));
+    };
     const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
     const [settingsTab, setSettingsTab] = useState("account");
     const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
@@ -76,15 +90,29 @@ export const Sidebar = ({ onToggleCollapse }) => {
                                 <div role="link" tabIndex={0} aria-current={active ? "page" : undefined}
                                      onClick={() => navigate(item.path)}
                                      onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(item.path); } }}
-                                     className={`nav-item${active ? " nav-item-active" : ""}`}>
-                                    <Icon path={item.icon} />
+                                     className={`nav-item nav-${item.key}${active ? " nav-item-active" : ""}`}>
+                                    <Icon path={NAV_ICONS[item.key] || item.icon} />
                                 </div>
                             </Tooltip>
                         );
                     })}
+                    <Tooltip text={t('common.sidebar.openBrowser')}>
+                        <div role="button" tabIndex={0} aria-label={t('common.sidebar.openBrowser')} className="nav-item nav-browser"
+                             onClick={openBrowserTab}
+                             onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openBrowserTab(); } }}>
+                            <Icon path={mdiWeb} />
+                        </div>
+                    </Tooltip>
                 </nav>
             </div>
             <div className="sidebar-bottom">
+                <Tooltip text={themeLabel}>
+                    <div role="button" tabIndex={0} aria-label={themeLabel} className={`theme-toggle theme-toggle-${themeMode === "oled" ? "dark" : themeMode}`}
+                         onClick={cycleTheme}
+                         onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cycleTheme(); } }}>
+                        <Icon path={themeIcon} />
+                    </div>
+                </Tooltip>
                 <div className="user-account-area" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
                     <Tooltip text={user?.username || t('common.sidebar.account')} disabled={userMenuOpen}>
                         <div className={`user-btn ${userMenuOpen ? 'active' : ''}`} tabIndex={0} role="button" aria-haspopup="menu" aria-expanded={userMenuOpen}
