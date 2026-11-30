@@ -314,3 +314,132 @@
     text-transform: uppercase
     letter-spacing: 0.06em
     padding: 0.375rem 0.625rem 0.25rem
+
+// eigene Erweiterung: Hell/Dunkel-Umschalter
+.theme-toggle
+  width: 3.25rem
+  height: 2.75rem
+  flex-shrink: 0
+  display: flex
+  justify-content: center
+  align-items: center
+  margin-bottom: 0.25rem
+  color: colors.$subtext
+  border-radius: 1rem
+  transition: color 0.2s
+  cursor: pointer
+  outline: none
+
+  svg
+    width: 1.6rem
+    height: 1.6rem
+
+  &:hover
+    color: colors.$primary
+
+  &:focus-visible
+    box-shadow: colors.$focus-ring
+
+// ---------------------------------------------------------------------------
+// eigene Erweiterung: kompaktere, farbige Seitenleiste
+// ---------------------------------------------------------------------------
+$nav-colors: (servers: (#4f7bff, #8b5cf6), monitoring: (#10b981, #06b6d4), snippets: (#f59e0b, #f97316), audit: (#ef4444, #ec4899), browser: (#06b6d4, #3b82f6))
+
+.sidebar
+  width: 3.75rem
+
+  .sidebar-logo
+    width: 2.6rem
+    height: 2.6rem
+    margin: 0.5rem 0 0.4rem
+
+    svg
+      width: 1.9rem
+      height: 1.9rem
+
+  .sidebar-divider
+    width: 1.5rem
+    margin-bottom: 0.6rem
+
+  nav
+    gap: 0.45rem
+
+    .nav-item
+      position: relative
+      width: 2.5rem
+      height: 2.5rem
+      border: none
+      border-radius: 0.8rem
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease
+
+      svg
+        width: 1.3rem
+        height: 1.3rem
+
+      &:hover:not(.nav-item-disabled)
+        transform: translateY(-1px) scale(1.05)
+
+      &:active
+        transform: scale(0.95)
+
+      &.nav-item-active
+        border: none
+
+    @each $key, $pair in $nav-colors
+      $a: nth($pair, 1)
+      $b: nth($pair, 2)
+      .nav-#{$key}
+        color: $a
+        background: linear-gradient(135deg, rgba($a, 0.16), rgba($b, 0.16))
+
+        &:hover:not(.nav-item-disabled)
+          color: $a
+          background: linear-gradient(135deg, rgba($a, 0.28), rgba($b, 0.28))
+
+        &.nav-item-active,
+        &.nav-item-active:hover
+          color: #fff
+          background: linear-gradient(135deg, $a, $b)
+          box-shadow: 0 4px 14px rgba($b, 0.45)
+
+  .sidebar-bottom
+    padding: 0.4rem 0.4rem 0.6rem
+
+  .user-btn
+    width: 2.5rem
+    height: 2.5rem
+    border-radius: 0.8rem
+
+    .letter-avatar
+      width: 1.9rem
+      height: 1.9rem
+      border-radius: 0.55rem
+
+      span
+        font-size: 0.7rem
+
+.theme-toggle
+  width: 2.5rem
+  height: 2.5rem
+  margin-bottom: 0.35rem
+  border-radius: 0.8rem
+  transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease
+
+  svg
+    width: 1.25rem
+    height: 1.25rem
+
+  &:hover
+    transform: translateY(-1px) scale(1.05)
+
+  &.theme-toggle-light
+    color: #f59e0b
+    background: linear-gradient(135deg, rgba(#fbbf24, 0.2), rgba(#f97316, 0.2))
+
+  &.theme-toggle-dark
+    color: #a78bfa
+    background: linear-gradient(135deg, rgba(#6366f1, 0.2), rgba(#a855f7, 0.2))
+
+  &.theme-toggle-auto
+    color: #64748b
+    background: linear-gradient(135deg, rgba(#94a3b8, 0.18), rgba(#64748b, 0.18))
