@@ -66,11 +66,18 @@ const AppContent = () => {
         if (!isLeftPaneCollapsed) return;
 
         const containsPoint = (rect, x, y) => rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+        // eigene Erweiterung: eingeklappte Serverliste nur über das Server-Symbol öffnen.
+        // Offen bleibt sie über der Liste selbst und auf dem Weg vom Symbol zur Liste
+        // (waagerechter Streifen auf Höhe des Symbols über die Seitenleiste).
         const handleMouseMove = (event) => {
+            const { clientX: x, clientY: y } = event;
             const leftPaneRect = leftPaneRef.current?.getBoundingClientRect();
+            const iconRect = document.querySelector(".sidebar .nav-servers")?.getBoundingClientRect();
             const serverListRect = isLeftPaneHovering ? document.querySelector(".server-list")?.getBoundingClientRect() : null;
-            const hovering = containsPoint(leftPaneRect, event.clientX, event.clientY)
-                || containsPoint(serverListRect, event.clientX, event.clientY);
+            const overIcon = containsPoint(iconRect, x, y);
+            const onBridge = isLeftPaneHovering && iconRect && leftPaneRect
+                && containsPoint({ left: iconRect.left, right: leftPaneRect.right, top: iconRect.top - 6, bottom: iconRect.bottom + 6 }, x, y);
+            const hovering = overIcon || onBridge || containsPoint(serverListRect, x, y);
             setIsLeftPaneHovering(current => current === hovering ? current : hovering);
         };
 

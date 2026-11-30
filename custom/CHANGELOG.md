@@ -4,6 +4,14 @@ Eigene Erweiterungen gegenüber dem offiziellen [Nexterm](https://github.com/gnm
 Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel zurück zu
 `nexterm/aio` ist jederzeit möglich.
 
+## V1.1 – Basis: Nexterm v1.2.3-BETA
+
+### Geändert
+
+- **Eingeklappte Serverliste öffnet sich nur noch über das Server-Symbol** in der Seitenleiste – nicht mehr,
+  sobald die Maus irgendwo über die Seitenleiste fährt. Sie bleibt offen, solange die Maus über der Liste ist
+  (oder auf dem Weg vom Symbol zur Liste).
+
 ## V1.0 – Basis: Nexterm v1.2.3-BETA
 
 ### Neu
