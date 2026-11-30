@@ -12,6 +12,11 @@ WORKDIR /app/client
 COPY client/package.json client/yarn.lock ./
 RUN for i in 1 2 3; do yarn install --frozen-lockfile --network-timeout 500000 && break || sleep 15; done
 COPY client/ .
+# eigene Versionsnummer (aus custom/VERSION, von bauen.sh übergeben) für die Anzeige in der Seitenleiste
+ARG CUSTOM_VERSION=dev
+ARG CUSTOM_REV=
+ARG NEXTERM_BASE=
+ENV VITE_CUSTOM_VERSION=$CUSTOM_VERSION VITE_CUSTOM_REV=$CUSTOM_REV VITE_NEXTERM_BASE=$NEXTERM_BASE
 RUN yarn build
 
 # Eigene Browser-Webview (mit Nachtmodus-Befehlen), gegen dieselbe
