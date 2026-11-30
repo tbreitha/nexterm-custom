@@ -28,6 +28,10 @@ Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel 
   Gleichzeitig geöffnete Browser bekommen getrennte Profile (bis zu 8). Hinweis: Die Anmeldungen gelten
   für alle Nexterm-Benutzer gemeinsam, da die Engine dem Browser den Benutzer nicht mitteilt.
 
+**Kompakteres, feineres Erscheinungsbild**
+- Grundschrift 14 statt 16 px (die Größeneinstellung XS–XL unter *Darstellung* wirkt weiterhin zusätzlich).
+- Flachere Kopfleiste mit kleineren Tabs und Symbolen, feinere Serverliste, Browser- und Lesezeichenleiste.
+
 **Seitenleiste**
 - Kompakter (schmaler, kleinere Knöpfe).
 - Farbige Kacheln je Bereich: Server, Monitoring, Snippets, Audit, Browser.
