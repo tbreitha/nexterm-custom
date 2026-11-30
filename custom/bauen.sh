@@ -39,7 +39,8 @@ if [ "$TAG" != "$BASIS" ]; then
 fi
 
 REV=$(git rev-parse --short HEAD)
-echo "== Baue nexterm-custom:$DTAG-$REV"
+CVER=$(cat custom/VERSION)
+echo "== Baue nexterm-custom V$CVER ($DTAG-$REV)"
 ssh "$HOST" "mkdir -p $ZIEL/bau-$DTAG-$REV"
 git archive --format=tar HEAD Dockerfile.custom client server engine/webview engine/cmake \
         vendor/guacamole-client/guacamole-common-js \
@@ -48,7 +49,7 @@ git archive --format=tar HEAD Dockerfile.custom client server engine/webview eng
 ssh "$HOST" "cd $ZIEL/bau-$DTAG-$REV && docker pull -q nexterm/aio:$DTAG >/dev/null && \
     ALP=\$(docker run --rm --entrypoint cat nexterm/aio:$DTAG /etc/alpine-release | cut -d. -f1,2) && \
     nice -n 10 docker build -q -f Dockerfile.custom --build-arg BASE_IMAGE=nexterm/aio:$DTAG \
-        --build-arg ALPINE_VERSION=\$ALP -t nexterm-custom:$DTAG-$REV -t nexterm-custom:latest . \
+        --build-arg ALPINE_VERSION=\$ALP --build-arg CUSTOM_VERSION=$CVER --build-arg CUSTOM_REV=$REV --build-arg NEXTERM_BASE=$TAG -t nexterm-custom:$DTAG-$REV -t nexterm-custom:latest . \
         > $ZIEL/build-$DTAG-$REV.log 2>&1 || { tail -30 $ZIEL/build-$DTAG-$REV.log; exit 1; }"
 
 # alte Bau-Ordner und Logs auf dem Docker-Host aufräumen (die letzten 3 bleiben)
@@ -71,7 +72,7 @@ git tag -f "gebaut-$DTAG-$REV" >/dev/null && git push -q -f origin "gebaut-$DTAG
 # GitHub-Release mit Changelog zu diesem Bau anlegen (bzw. aktualisieren)
 NOTES=$(mktemp)
 {
-    echo "Basis: offizielles Nexterm **$TAG** · Stand \`$REV\`"
+    echo "**nexterm-custom V$CVER** · Basis: offizielles Nexterm **$TAG** · Stand \`$REV\`"
     echo
     echo '```bash'
     echo "docker pull $IMG:$DTAG-$REV"
@@ -82,9 +83,9 @@ NOTES=$(mktemp)
     tail -n +2 custom/CHANGELOG.md
 } > "$NOTES"
 if gh release view -R "$REPO_SLUG" "gebaut-$DTAG-$REV" >/dev/null 2>&1; then
-    gh release edit -R "$REPO_SLUG" "gebaut-$DTAG-$REV" --title "nexterm-custom $DTAG ($REV)" --notes-file "$NOTES" --latest >/dev/null
+    gh release edit -R "$REPO_SLUG" "gebaut-$DTAG-$REV" --title "nexterm-custom V$CVER (Nexterm $DTAG, $REV)" --notes-file "$NOTES" --latest >/dev/null
 else
-    gh release create -R "$REPO_SLUG" "gebaut-$DTAG-$REV" --verify-tag --title "nexterm-custom $DTAG ($REV)" --notes-file "$NOTES" --latest >/dev/null
+    gh release create -R "$REPO_SLUG" "gebaut-$DTAG-$REV" --verify-tag --title "nexterm-custom V$CVER (Nexterm $DTAG, $REV)" --notes-file "$NOTES" --latest >/dev/null
 fi
 rm -f "$NOTES"
 echo "== Release angelegt: gebaut-$DTAG-$REV"

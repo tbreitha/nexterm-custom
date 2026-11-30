@@ -4,7 +4,7 @@ Eigene Erweiterungen gegenüber dem offiziellen [Nexterm](https://github.com/gnm
 Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel zurück zu
 `nexterm/aio` ist jederzeit möglich.
 
-## 1.2.3-BETA – Basis: Nexterm v1.2.3-BETA
+## V1.0 – Basis: Nexterm v1.2.3-BETA
 
 ### Neu
 
@@ -34,6 +34,7 @@ Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel 
 
 **Seitenleiste**
 - Kompakter (schmaler, kleinere Knöpfe).
+- Versionsnummer dieser Variante (z. B. „V1.0“) klein unter dem Benutzer; Maus darüber zeigt Nexterm-Basis und Bau-Stand.
 - Farbige Kacheln je Bereich: Server, Monitoring, Snippets, Audit, Browser.
 - Schnellumschalter Hell/Dunkel/Automatisch unten in der Leiste.
 

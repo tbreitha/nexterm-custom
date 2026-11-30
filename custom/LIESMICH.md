@@ -49,7 +49,8 @@ Das Skript überträgt die Erweiterungen per Git-Rebase auf die gewünschte Next
 Docker-Host `nexterm-custom:<version>-<commit>` (+ `:latest`), lädt das Image optional nach ghcr.io hoch,
 sichert den Stand auf GitHub und legt ein Release mit Changelog an. Bei Konflikten bricht es ab, ohne etwas zu ändern.
 
-Vor dem Bau einer neuen Version einen Abschnitt in [CHANGELOG.md](CHANGELOG.md) ergänzen.
+Vor dem Bau einer neuen Version die Nummer in [`VERSION`](VERSION) erhöhen (wird unten in der Seitenleiste angezeigt)
+und einen Abschnitt in [CHANGELOG.md](CHANGELOG.md) ergänzen.
 
 ## Update-Hinweis per Gotify (optional)
 

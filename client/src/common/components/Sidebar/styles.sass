@@ -443,3 +443,17 @@ $nav-colors: (servers: (#4f7bff, #8b5cf6), monitoring: (#10b981, #06b6d4), snipp
   &.theme-toggle-auto
     color: #64748b
     background: linear-gradient(135deg, rgba(#94a3b8, 0.18), rgba(#64748b, 0.18))
+
+// eigene Erweiterung: Versionsanzeige unter dem Benutzer
+.custom-version
+  margin-top: 0.3rem
+  font-size: 0.62rem
+  font-weight: 600
+  letter-spacing: 0.03em
+  color: colors.$subtext
+  opacity: 0.7
+  cursor: default
+  user-select: none
+
+  &:hover
+    opacity: 1

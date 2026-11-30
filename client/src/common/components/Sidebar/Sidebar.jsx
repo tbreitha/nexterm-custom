@@ -19,6 +19,12 @@ import { getServers, getActiveServerId, getServerDisplayName, switchServer, remo
 import { getAvatarLabel } from "@/common/utils/avatar.js";
 import { formatDemoTime, isDemoGuest, useDemoCountdown } from "@/common/utils/demo.js";
 
+// eigene Erweiterung: Versionsanzeige unter dem Benutzer (Werte kommen beim Bauen aus custom/VERSION)
+const CUSTOM_VERSION = import.meta.env.VITE_CUSTOM_VERSION || "dev";
+const CUSTOM_VERSION_INFO = ["nexterm-custom V" + CUSTOM_VERSION,
+    import.meta.env.VITE_NEXTERM_BASE ? "Basis: Nexterm " + import.meta.env.VITE_NEXTERM_BASE : null,
+    import.meta.env.VITE_CUSTOM_REV ? "Stand: " + import.meta.env.VITE_CUSTOM_REV : null].filter(Boolean).join(" · ");
+
 // eigene Erweiterung: gefuellte Symbole fuer die farbigen Menuekacheln
 const NAV_ICONS = { servers: mdiServer, monitoring: mdiChartBox, snippets: mdiCodeBraces, audit: mdiShieldCheck };
 
@@ -113,7 +119,10 @@ export const Sidebar = ({ onToggleCollapse }) => {
                         <Icon path={themeIcon} />
                     </div>
                 </Tooltip>
-                <div className="user-account-area" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
+                
+                <Tooltip text={CUSTOM_VERSION_INFO}>
+                    <div className="custom-version" aria-label={CUSTOM_VERSION_INFO}>V{CUSTOM_VERSION}</div>
+                </Tooltip><div className="user-account-area" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
                     <Tooltip text={user?.username || t('common.sidebar.account')} disabled={userMenuOpen}>
                         <div className={`user-btn ${userMenuOpen ? 'active' : ''}`} tabIndex={0} role="button" aria-haspopup="menu" aria-expanded={userMenuOpen}
                              onFocus={handleMouseEnter} onClick={() => setUserMenuOpen(open => !open)}>
