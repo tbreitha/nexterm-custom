@@ -5,7 +5,7 @@ für SSH, VNC und RDP. Der Branch **custom** ist das offizielle Nexterm (Version
 plus einige Erweiterungen:
 
 - **Mikrofon in RDP-Sitzungen** (z. B. für Spracheingabe auf dem entfernten Rechner)
-- **Eingebauter Browser:** Knopf in der Seitenleiste, Lesezeichen, Startseite, Nachtmodus
+- **Eingebauter Browser:** Knopf in der Seitenleiste, Lesezeichen, Startseite, Nachtmodus, angemeldet bleiben
 - **Seitenleiste:** kompakter, farbige Kacheln, Hell/Dunkel-Schnellumschalter
 - **Fehlerbehebung:** Grafana und andere Seiten blieben im eingebauten Browser leer
 
@@ -33,6 +33,8 @@ services:
 - Mikrofon: pro RDP-Server einschalten (Server bearbeiten → *Einstellungen anzeigen* → „Mikrofon“).
   Der Browser braucht dafür HTTPS (Mikrofon-Freigabe).
 - Browser-Knopf: öffnet den Browser über den zuletzt per Rechtsklick → „Browser öffnen“ benutzten Server.
+- Anmeldungen im Browser bleiben erhalten (Ordner `browser/` im Datenverzeichnis, gilt für alle Nexterm-Benutzer gemeinsam).
+  Abschalten: Umgebungsvariable `NEXTERM_BROWSER_STATE=` (leer) wird nicht durchgereicht – stattdessen den Ordner löschen, um alle Anmeldungen zu vergessen.
 
 ## Selbst bauen
 

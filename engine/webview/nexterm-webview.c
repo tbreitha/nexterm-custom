@@ -8,6 +8,11 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+#include <stdlib.h>
+#include <glib/gstdio.h>
 
 #define WEBVIEW_MAX_FAVICON_BYTES 32768
 
@@ -477,6 +482,101 @@ static gboolean on_stdin_ready(GIOChannel *channel, GIOCondition condition, gpoi
     }
 }
 
+/* eigene Erweiterung: dauerhaftes Browser-Profil ("angemeldet bleiben").
+ * Ist NEXTERM_BROWSER_STATE gesetzt, liegen Cookies, Local Storage usw. dort
+ * statt im temporaeren Sitzungsordner. Jeder laufende Browser sperrt sein
+ * Profil (flock); gleichzeitige Browser bekommen profil-2, -3 ... */
+#define STATE_SLOTS 8
+static gchar *pick_state_dir(void) {
+    const char *root = g_getenv("NEXTERM_BROWSER_STATE");
+    if (root == NULL || *root == '\0') return NULL;
+    g_mkdir_with_parents(root, 0700);
+    for (int n = 1; n <= STATE_SLOTS; n++) {
+        gchar *dir = g_strdup_printf("%s/profil-%d", root, n);
+        g_mkdir_with_parents(dir, 0700);
+        gchar *lock = g_build_filename(dir, ".lock", NULL);
+        int fd = open(lock, O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+        g_free(lock);
+        if (fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) == 0) return dir; /* fd bleibt offen = Sperre */
+        if (fd >= 0) close(fd);
+        g_free(dir);
+    }
+    return NULL;
+}
+
+/* Sitzungs-Cookies (ohne Ablaufdatum) verwirft WebKit beim Beenden. Damit
+ * Anmeldungen trotzdem bleiben, werden sie zusaetzlich in einer Datei gesichert
+ * und beim Start wieder eingespielt. */
+static gchar *session_cookie_file = NULL;
+static guint session_cookie_timer = 0;
+
+static void on_all_cookies(GObject *source, GAsyncResult *res, gpointer user_data) {
+    (void) user_data;
+    GList *cookies = webkit_cookie_manager_get_all_cookies_finish(WEBKIT_COOKIE_MANAGER(source), res, NULL);
+    GString *out = g_string_new(NULL);
+    for (GList *l = cookies; l != NULL; l = l->next) {
+        SoupCookie *c = l->data;
+        if (soup_cookie_get_expires(c) != NULL) continue; /* dauerhafte Cookies speichert WebKit selbst */
+        const char *name = soup_cookie_get_name(c), *value = soup_cookie_get_value(c);
+        const char *domain = soup_cookie_get_domain(c), *path = soup_cookie_get_path(c);
+        if (!name || !value || !domain || !path) continue;
+        if (strpbrk(name, "\t\n") || strpbrk(value, "\t\n") || strpbrk(domain, "\t\n") || strpbrk(path, "\t\n")) continue;
+        g_string_append_printf(out, "%s\t%s\t%d\t%d\t%d\t%s\t%s\n", domain, path,
+                               soup_cookie_get_secure(c) ? 1 : 0, soup_cookie_get_http_only(c) ? 1 : 0,
+                               (int) soup_cookie_get_same_site_policy(c), name, value);
+    }
+    g_list_free_full(cookies, (GDestroyNotify) soup_cookie_free);
+    gchar *tmp = g_strconcat(session_cookie_file, ".tmp", NULL);
+    if (g_file_set_contents_full(tmp, out->str, out->len, G_FILE_SET_CONTENTS_NONE, 0600, NULL))
+        g_rename(tmp, session_cookie_file);
+    g_free(tmp);
+    g_string_free(out, TRUE);
+}
+
+static gboolean save_session_cookies(gpointer user_data) {
+    session_cookie_timer = 0;
+    webkit_cookie_manager_get_all_cookies(WEBKIT_COOKIE_MANAGER(user_data), NULL, on_all_cookies, NULL);
+    return G_SOURCE_REMOVE;
+}
+
+static void on_cookies_changed(WebKitCookieManager *cm, gpointer user_data) {
+    (void) user_data;
+    if (session_cookie_timer) g_source_remove(session_cookie_timer);
+    session_cookie_timer = g_timeout_add_seconds(2, save_session_cookies, cm);
+}
+
+static void load_session_cookies(WebKitCookieManager *cm) {
+    gchar *content = NULL;
+    if (!g_file_get_contents(session_cookie_file, &content, NULL, NULL)) return;
+    gchar **lines = g_strsplit(content, "\n", -1);
+    for (int i = 0; lines[i] != NULL; i++) {
+        gchar **f = g_strsplit(lines[i], "\t", 7);
+        if (g_strv_length(f) == 7) {
+            SoupCookie *c = soup_cookie_new(f[5], f[6], f[0], f[1], -1);
+            if (c != NULL) {
+                soup_cookie_set_secure(c, atoi(f[2]) != 0);
+                soup_cookie_set_http_only(c, atoi(f[3]) != 0);
+                soup_cookie_set_same_site_policy(c, (SoupSameSitePolicy) atoi(f[4]));
+                webkit_cookie_manager_add_cookie(cm, c, NULL, NULL, NULL);
+                soup_cookie_free(c);
+            }
+        }
+        g_strfreev(f);
+    }
+    g_strfreev(lines);
+    g_free(content);
+}
+
+static void setup_persistent_cookies(WebKitNetworkSession *session, const char *data_dir) {
+    WebKitCookieManager *cm = webkit_network_session_get_cookie_manager(session);
+    gchar *db = g_build_filename(data_dir, "cookies.sqlite", NULL);
+    webkit_cookie_manager_set_persistent_storage(cm, db, WEBKIT_COOKIE_PERSISTENT_STORAGE_SQLITE);
+    g_free(db);
+    session_cookie_file = g_build_filename(data_dir, "sitzungs-cookies.txt", NULL);
+    load_session_cookies(cm);
+    g_signal_connect(cm, "changed", G_CALLBACK(on_cookies_changed), NULL);
+}
+
 int main(int argc, char **argv) {
     const char *proxy_uri = NULL;
     const char *profile_dir = NULL;
@@ -496,9 +596,13 @@ int main(int argc, char **argv) {
 
     gtk_init();
 
-    g_autofree gchar *data_dir = profile_dir ? g_build_filename(profile_dir, "data", NULL) : NULL;
+    g_autofree gchar *state_dir = pick_state_dir();
+    g_autofree gchar *data_dir = state_dir ? g_build_filename(state_dir, "data", NULL)
+                               : profile_dir ? g_build_filename(profile_dir, "data", NULL) : NULL;
     g_autofree gchar *cache_dir = profile_dir ? g_build_filename(profile_dir, "cache", NULL) : NULL;
+    if (data_dir != NULL) g_mkdir_with_parents(data_dir, 0700);
     WebKitNetworkSession *session = webkit_network_session_new(data_dir, cache_dir);
+    if (state_dir != NULL) setup_persistent_cookies(session, data_dir);
 
     if (proxy_uri != NULL) {
         const gchar *ignore_hosts[] = {NULL};

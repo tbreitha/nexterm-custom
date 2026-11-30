@@ -35,7 +35,7 @@ COPY --from=webview-builder /b/nexterm-webview /usr/local/bin/nexterm-webview
 # Die Engine startet die Browser-Webview ohne Spracheinstellung (Locale "C").
 # WebKit meldet dann navigator.language="C", und z.B. Grafana scheitert an
 # Intl.NumberFormat("C"). Ein Startskript setzt die Sprache vorher.
-RUN printf '#!/bin/sh\nexport LANG="${NEXTERM_BROWSER_LANG:-de_DE.UTF-8}"\nexport LC_ALL="$LANG"\nexec /usr/local/bin/nexterm-webview "$@"\n' \
+RUN printf '#!/bin/sh\nexport LANG="${NEXTERM_BROWSER_LANG:-de_DE.UTF-8}"\nexport LC_ALL="$LANG"\nexport NEXTERM_BROWSER_STATE="${NEXTERM_BROWSER_STATE:-/app/data/browser}"\nexec /usr/local/bin/nexterm-webview "$@"\n' \
         > /usr/local/bin/nexterm-webview-lang && chmod 755 /usr/local/bin/nexterm-webview-lang
 ENV NEXTERM_WEBVIEW_BIN=/usr/local/bin/nexterm-webview-lang
 LABEL org.opencontainers.image.title="nexterm-custom" \
