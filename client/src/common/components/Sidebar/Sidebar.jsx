@@ -119,10 +119,7 @@ export const Sidebar = ({ onToggleCollapse }) => {
                         <Icon path={themeIcon} />
                     </div>
                 </Tooltip>
-                
-                <Tooltip text={CUSTOM_VERSION_INFO}>
-                    <div className="custom-version" aria-label={CUSTOM_VERSION_INFO}>V{CUSTOM_VERSION}</div>
-                </Tooltip><div className="user-account-area" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
+                <div className="user-account-area" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
                     <Tooltip text={user?.username || t('common.sidebar.account')} disabled={userMenuOpen}>
                         <div className={`user-btn ${userMenuOpen ? 'active' : ''}`} tabIndex={0} role="button" aria-haspopup="menu" aria-expanded={userMenuOpen}
                              onFocus={handleMouseEnter} onClick={() => setUserMenuOpen(open => !open)}>
@@ -174,6 +171,9 @@ export const Sidebar = ({ onToggleCollapse }) => {
                         </div>
                     </div>
                 </div>
+                <Tooltip text={CUSTOM_VERSION_INFO}>
+                    <div className="custom-version" aria-label={CUSTOM_VERSION_INFO}>V{CUSTOM_VERSION}</div>
+                </Tooltip>
             </div>
         </div>
         <SettingsDialog open={settingsDialogOpen} onClose={() => setSettingsDialogOpen(false)} initialTab={settingsTab} />
