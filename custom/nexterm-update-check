@@ -1,0 +1,48 @@
+#!/bin/bash
+# Prueft taeglich, ob es eine neue Nexterm-Version gibt, und meldet sie einmal per Gotify.
+#
+# Einstellungen in /etc/nexterm-update-check.conf:
+#   GOTIFY_ENV=/pfad/zur/.env      Datei mit GOTIFY_URL=... und GOTIFY_APP_TOKEN=...
+#   CONTAINER=nexterm              Name des laufenden Nexterm-Containers
+#   HINWEIS="..."                  zusätzlicher Text in der Meldung (optional)
+# Aufruf: nexterm-update-check [--test]
+set -euo pipefail
+CONF=/etc/nexterm-update-check.conf
+# shellcheck source=/dev/null
+[ -f "$CONF" ] && . "$CONF"
+ENV="${GOTIFY_ENV:?GOTIFY_ENV in $CONF setzen}"
+CONTAINER="${CONTAINER:-nexterm}"
+HINWEIS="${HINWEIS:-Mit custom/bauen.sh neu bauen und den Container neu starten.}"
+STATE=/var/lib/nexterm-update-check/gemeldet
+mkdir -p "$(dirname "$STATE")"
+
+senden() {  # titel text
+    local url token
+    url=$(grep '^GOTIFY_URL=' "$ENV" | cut -d= -f2- | tr -d '"')
+    token=$(grep '^GOTIFY_APP_TOKEN=' "$ENV" | cut -d= -f2- | tr -d '"')
+    python3 - "$url" "$token" "$1" "$2" <<'PY'
+import json, sys, urllib.request
+url, token, title, text = sys.argv[1:5]
+req = urllib.request.Request(url.rstrip("/") + "/message",
+    data=json.dumps({"title": title, "message": text, "priority": 5}).encode(),
+    headers={"Content-Type": "application/json", "X-Gotify-Key": token})
+urllib.request.urlopen(req, timeout=15).read()
+PY
+}
+
+neu=$(curl -fsS -m 20 https://api.github.com/repos/gnmyt/Nexterm/releases/latest \
+      | python3 -c 'import json,sys;print(json.load(sys.stdin)["tag_name"])')
+laeuft=$(docker exec "$CONTAINER" sh -c 'grep -m1 "\"version\"" /app/package.json' | cut -d'"' -f4)
+
+if [ "${1:-}" = "--test" ]; then
+    senden "Nexterm-Update-Prüfung (Test)" "Test erfolgreich. Neueste Version: $neu, läuft: $laeuft."
+    echo "Testmeldung gesendet (neu=$neu, laeuft=$laeuft)"; exit 0
+fi
+
+if [ "${neu#v}" = "$laeuft" ]; then echo "aktuell ($laeuft)"; exit 0; fi
+if [ "$(cat "$STATE" 2>/dev/null)" = "$neu" ]; then echo "$neu bereits gemeldet"; exit 0; fi
+
+senden "Nexterm $neu verfügbar" "Es gibt eine neue Nexterm-Version: $neu (läuft: $laeuft).
+$HINWEIS"
+echo "$neu" > "$STATE"
+echo "gemeldet: $neu"

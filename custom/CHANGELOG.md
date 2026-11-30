@@ -1,0 +1,42 @@
+# Changelog – nexterm-custom
+
+Eigene Erweiterungen gegenüber dem offiziellen [Nexterm](https://github.com/gnmyt/Nexterm).
+Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel zurück zu
+`nexterm/aio` ist jederzeit möglich.
+
+## 1.2.3-BETA – Basis: Nexterm v1.2.3-BETA
+
+### Neu
+
+**Mikrofon in RDP-Sitzungen**
+- Neuer Schalter „Mikrofon“ beim Bearbeiten eines RDP-Servers (Abschnitt *Einstellungen anzeigen*, unter *Audio aktivieren*).
+- Der Browser fragt erst dann nach dem Mikrofon, wenn auf dem entfernten System ein Programm den Audio-Eingang öffnet.
+- Funktioniert über beliebig viele Aufnahmen hintereinander (z. B. Push-to-talk in Sprachassistenten).
+
+**Eingebauter Browser**
+- Browser-Knopf in der linken Leiste: öffnet sofort einen Browser-Tab über den zuletzt per „Browser öffnen“ benutzten Server (sonst den ersten SSH-Server).
+- Lesezeichen: Stern in der Adresszeile speichert/entfernt die Seite; Lesezeichenleiste unter der Adresszeile
+  (Klick öffnet, Rechtsklick benennt um, × löscht).
+- Startseite: Haus-Knopf legt die aktuelle Seite als Startseite fest; neue Browser-Tabs öffnen sie automatisch.
+- Nachtmodus mit drei Stufen (Knopf in der Adresszeile):
+  - *Dunkel* – Webseiten mit eigenem dunklen Design schalten selbst um (Standard)
+  - *Dunkel erzwingen* – Farbumkehr für Seiten ohne dunkles Design, Bilder und Videos bleiben normal
+  - *Hell*
+- Lesezeichen, Startseite und Nachtmodus werden im Benutzerkonto gespeichert und gelten auf allen Geräten.
+
+**Seitenleiste**
+- Kompakter (schmaler, kleinere Knöpfe).
+- Farbige Kacheln je Bereich: Server, Monitoring, Snippets, Audit, Browser.
+- Schnellumschalter Hell/Dunkel/Automatisch unten in der Leiste.
+
+### Behoben
+
+- **Webseiten im eingebauten Browser blieben teilweise leer** (z. B. Grafana-Dashboards: „Es ist ein
+  unerwarteter Fehler aufgetreten“). Ursache: Der Browser startete ohne Spracheinstellung, meldete daher
+  `navigator.language = "C"`, und `Intl.NumberFormat("C")` brach ab. Er startet jetzt mit Deutsch (`de_DE.UTF-8`).
+
+### Technik
+
+- Image = offizielles `nexterm/aio` derselben Version + neu gebaute Weboberfläche, Node-Server und Browser-Komponente (Webview).
+- Übersetzungen Deutsch/Englisch für alle neuen Texte.
+- Dependabot ist in diesem Repository abgeschaltet; neue Nexterm-Versionen werden mit `custom/bauen.sh` übernommen.
