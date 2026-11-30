@@ -13,21 +13,54 @@ Alle Details: [CHANGELOG.md](CHANGELOG.md)
 
 ## Benutzen
 
-Fertige Images liegen in der GitHub Container Registry. Im Compose-File des offiziellen Nexterm
-nur das Image austauschen:
+Fertige Images liegen in der GitHub Container Registry.
 
-```yaml
-services:
-  nexterm:
-    image: ghcr.io/satbandit/nexterm-custom:latest
-    restart: always
-    ports:
-      - "6989:6989"
-    environment:
-      ENCRYPTION_KEY: "<wie bisher>"
-    volumes:
-      - ./data:/app/data
-```
+1. Verschlüsselungsschlüssel erzeugen (einmalig – gut aufheben, Nexterm braucht bei jedem Start denselben):
+
+   ```sh
+   openssl rand -hex 32
+   ```
+
+2. `compose.yaml` anlegen und mit `docker compose up -d` starten:
+
+   **Host-Netzwerk (empfohlen – nötig für Wake-on-LAN und Server auf `localhost`)**
+
+   ```yaml
+   services:
+     nexterm:
+       image: ghcr.io/satbandit/nexterm-custom:latest
+       container_name: nexterm
+       environment:
+         ENCRYPTION_KEY: "<dein erzeugter Schlüssel>"
+       network_mode: host
+       restart: always
+       volumes:
+         - nexterm:/app/data
+   volumes:
+     nexterm:
+   ```
+
+   **Bridge-Netzwerk (Port 6989)**
+
+   ```yaml
+   services:
+     nexterm:
+       image: ghcr.io/satbandit/nexterm-custom:latest
+       container_name: nexterm
+       environment:
+         ENCRYPTION_KEY: "<dein erzeugter Schlüssel>"
+       ports:
+         - "6989:6989"
+       restart: always
+       volumes:
+         - nexterm:/app/data
+   volumes:
+     nexterm:
+   ```
+
+3. `http://<host>:6989` öffnen und das erste Konto anlegen.
+
+Wer schon das offizielle Nexterm betreibt, tauscht nur die Zeile `image:` aus und behält `ENCRYPTION_KEY` und Datenordner.
 
 - Die Datenbank ist mit dem offiziellen Nexterm derselben Version kompatibel. Zurück geht es jederzeit mit `nexterm/aio:latest`.
 - Mikrofon: pro RDP-Server einschalten (Server bearbeiten → *Einstellungen anzeigen* → „Mikrofon“).
