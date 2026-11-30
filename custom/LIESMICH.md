@@ -34,7 +34,7 @@ services:
   Der Browser braucht dafür HTTPS (Mikrofon-Freigabe).
 - Browser-Knopf: öffnet den Browser über den zuletzt per Rechtsklick → „Browser öffnen“ benutzten Server.
 - Anmeldungen im Browser bleiben erhalten (Ordner `browser/` im Datenverzeichnis, gilt für alle Nexterm-Benutzer gemeinsam).
-  Abschalten: Umgebungsvariable `NEXTERM_BROWSER_STATE=` (leer) wird nicht durchgereicht – stattdessen den Ordner löschen, um alle Anmeldungen zu vergessen.
+  Alle Anmeldungen vergessen: bei geschlossenem Browser den Ordner `browser/` löschen.
 
 ## Selbst bauen
 
