@@ -14,12 +14,57 @@ Details: [custom/CHANGELOG.md](../custom/CHANGELOG.md) (German)
 
 ## Use
 
-```yaml
-services:
-  nexterm:
-    image: ghcr.io/tbreitha/nexterm-custom:latest
-    # everything else as with the official nexterm/aio image
-```
+1. Generate an encryption key (once – keep it, Nexterm needs the same key on every start):
+
+   ```sh
+   openssl rand -hex 32
+   ```
+
+2. Create a `compose.yaml` and start it with `docker compose up -d`:
+
+   **Host network (recommended – needed for Wake-on-LAN and servers on `localhost`)**
+
+   ```yaml
+   services:
+     nexterm:
+       image: ghcr.io/tbreitha/nexterm-custom:latest
+       container_name: nexterm
+       environment:
+         ENCRYPTION_KEY: "<your generated key>"
+       network_mode: host
+       restart: always
+       volumes:
+         - nexterm:/app/data
+   volumes:
+     nexterm:
+   ```
+
+   **Bridge network (port 6989)**
+
+   ```yaml
+   services:
+     nexterm:
+       image: ghcr.io/tbreitha/nexterm-custom:latest
+       container_name: nexterm
+       environment:
+         ENCRYPTION_KEY: "<your generated key>"
+       ports:
+         - "6989:6989"
+       restart: always
+       volumes:
+         - nexterm:/app/data
+   volumes:
+     nexterm:
+   ```
+
+3. Open `http://<host>:6989` and create the first account.
+
+Notes:
+
+- The microphone needs HTTPS in the browser (put Nexterm behind a reverse proxy with a certificate).
+  Enable it per RDP server: *Edit server → Show settings → Microphone*.
+- Logins in the built-in browser are stored in `browser/` inside the data volume.
+- Already running the official Nexterm? Just replace the `image:` line and keep your `ENCRYPTION_KEY` and volume.
 
 Database-compatible with the official Nexterm of the same version – switch back any time with `nexterm/aio:latest`.
 
