@@ -91,7 +91,8 @@ for url in $(git remote get-url --push --all origin); do
     fi
     git push -q --force-with-lease="custom:$cur" "$url" custom
 done
-git tag -f "gebaut-$DTAG-$REV" >/dev/null && git push -q -f origin "gebaut-$DTAG-$REV"
+# Tag beginnt mit der eigenen Version, damit GitHub die Releases richtig sortiert (neueste oben)
+git tag -f "v$CVER-$REV" >/dev/null && git push -q -f origin "v$CVER-$REV"
 
 # GitHub-Release mit Changelog zu diesem Bau anlegen (bzw. aktualisieren)
 NOTES=$(mktemp)
@@ -106,12 +107,12 @@ NOTES=$(mktemp)
     echo
     tail -n +2 custom/CHANGELOG.md
 } > "$NOTES"
-if gh release view -R "$REPO_SLUG" "gebaut-$DTAG-$REV" >/dev/null 2>&1; then
-    gh release edit -R "$REPO_SLUG" "gebaut-$DTAG-$REV" --title "nexterm-custom V$CVER (Nexterm $DTAG, $REV)" --notes-file "$NOTES" --latest >/dev/null
+if gh release view -R "$REPO_SLUG" "v$CVER-$REV" >/dev/null 2>&1; then
+    gh release edit -R "$REPO_SLUG" "v$CVER-$REV" --title "nexterm-custom V$CVER (Nexterm $DTAG, $REV)" --notes-file "$NOTES" --latest >/dev/null
 else
-    gh release create -R "$REPO_SLUG" "gebaut-$DTAG-$REV" --verify-tag --title "nexterm-custom V$CVER (Nexterm $DTAG, $REV)" --notes-file "$NOTES" --latest >/dev/null
+    gh release create -R "$REPO_SLUG" "v$CVER-$REV" --verify-tag --title "nexterm-custom V$CVER (Nexterm $DTAG, $REV)" --notes-file "$NOTES" --latest >/dev/null
 fi
 rm -f "$NOTES"
-echo "== Release angelegt: gebaut-$DTAG-$REV"
+echo "== Release angelegt: v$CVER-$REV"
 echo "== fertig: nexterm-custom:$DTAG-$REV (auch :latest) auf $HOST, Stand auf GitHub gesichert"
 echo "   Jetzt den Nexterm-Container neu starten bzw. den Stack neu deployen."
