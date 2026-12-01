@@ -14,6 +14,7 @@ import PasswordFillHint from "./components/PasswordFillHint";
 import TypingIndicators from "./components/TypingIndicators";
 import { useLiveSessions } from "@/common/contexts/LiveSessionContext.jsx";
 import { createProgressParser } from "../utils/progressParser";
+import { createIipSizeFixer } from "../utils/iipSizeFixer";
 import { mdiContentCopy, mdiContentPaste, mdiCodeBrackets, mdiSelectAll, mdiDelete, mdiKeyboard, mdiKey, mdiFolderOpen, mdiRobotHappyOutline, mdiAutoFix } from "@mdi/js";
 import { useTranslation } from "react-i18next";
 import ConnectionLoader from "./components/ConnectionLoader";
@@ -638,6 +639,8 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
             }
         };
 
+        const fixIip = createIipSizeFixer();
+
         ws.onmessage = (event) => {
             const data = event.data;
 
@@ -668,7 +671,7 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
                     }
                 });
             } else {
-                term.write(data, () => trackPasswordPrompt(data));
+                term.write(fixIip(data), () => trackPasswordPrompt(data));
 
                 if (progressParserRef.current && updateProgress) {
                     const progress = progressParserRef.current.parseData(data);

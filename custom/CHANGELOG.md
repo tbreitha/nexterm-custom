@@ -4,6 +4,14 @@ Eigene Erweiterungen gegenüber dem offiziellen [Nexterm](https://github.com/gnm
 Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel zurück zu
 `nexterm/aio` ist jederzeit möglich.
 
+## V1.3.1 – Basis: Nexterm v1.2.3-BETA
+
+### Behoben
+
+- **iTerm-Bilder ohne Größenangabe wurden nicht angezeigt** (u. a. `fastfetch --logo-type iterm`): Die Bild-Erweiterung
+  verwirft Bilder ohne `size=` stillschweigend. Nexterm ergänzt die Größe jetzt selbst aus den Bilddaten, auch wenn die
+  Sequenz auf mehrere Datenpakete verteilt ankommt.
+
 ## V1.3 – Basis: Nexterm v1.2.3-BETA
 
 ### Neu
