@@ -4,6 +4,16 @@ Eigene Erweiterungen gegenüber dem offiziellen [Nexterm](https://github.com/gnm
 Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel zurück zu
 `nexterm/aio` ist jederzeit möglich.
 
+## V1.3.3 – Basis: Nexterm v1.2.3-BETA
+
+### Behoben
+
+- **Absturz beim Start auf CPUs ohne AVX** (z. B. Intel Celeron N3450/J3455/J4125, Pentium Silver N6005, Atom):
+  Der Server endete sofort mit `Illegal instruction`, die Engine versuchte endlos neu zu verbinden. Ursache ist die
+  Grafik-Bibliothek `@napi-rs/canvas` aus dem offiziellen Image 1.2.3-BETA, deren Alpine-Fassung AVX voraussetzt.
+  Das Image enthält jetzt die AVX-freie Fassung `@nexterm/canvas` 1.2.1 – dieselbe, die das Original für die nächste
+  Version vorsieht (gnmyt/Nexterm#2181). Getestet mit einer emulierten CPU ohne AVX.
+
 ## V1.3.2 – Basis: Nexterm v1.2.3-BETA
 
 ### Geändert

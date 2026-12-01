@@ -19,6 +19,19 @@ ARG NEXTERM_BASE=
 ENV VITE_CUSTOM_VERSION=$CUSTOM_VERSION VITE_CUSTOM_REV=$CUSTOM_REV VITE_NEXTERM_BASE=$NEXTERM_BASE
 RUN yarn build
 
+# CPUs ohne AVX (Celeron/Pentium/Atom, z. B. N3450, J4125, N6005): Das musl-Binary von @napi-rs/canvas
+# im AIO-Image 1.2.3-BETA verlangt AVX, der Server stirbt beim Start mit "Illegal instruction".
+# Ersatz: die AVX-freie Fassung @nexterm/canvas 1.2.1 (wie im Original ab gnmyt/Nexterm d3317994),
+# Prüfsummen = Original-yarn.lock. Wird nur eingesetzt, wenn das Basis-Image noch das alte Paket hat.
+FROM alpine:${ALPINE_VERSION} AS canvas-fix
+RUN apk add --no-cache curl openssl && mkdir -p /c/canvas /c/canvas-linux-x64-musl && cd /c \
+    && curl -fsSL -o a.tgz https://registry.npmjs.org/@nexterm/canvas/-/canvas-1.2.1.tgz \
+    && curl -fsSL -o b.tgz https://registry.npmjs.org/@nexterm/canvas-linux-x64-musl/-/canvas-linux-x64-musl-1.2.1.tgz \
+    && [ "$(openssl dgst -sha512 -binary a.tgz | base64 -w0)" = "Ve7iFJetjKKn1SmCUGhcFbqlT01bZLXjWySoJTyFKtcLHmt8IGoCnWjyiT1EwlXOdWUl6Yp7whDu+v1ZVViZwA==" ] \
+    && [ "$(openssl dgst -sha512 -binary b.tgz | base64 -w0)" = "fMiV3swzu8lS6d08+rg8BiG/K+cDlqgLnv/duNC0QZh82il5McY2w2M85Ci0NoKCGz4gLKxbyg2ucBvvz3NVMg==" ] \
+    && tar xzf a.tgz -C canvas --strip-components=1 && tar xzf b.tgz -C canvas-linux-x64-musl --strip-components=1 \
+    && rm a.tgz b.tgz
+
 # Eigene Browser-Webview (mit Nachtmodus-Befehlen), gegen dieselbe
 # Alpine-/WebKitGTK-Version wie das AIO-Image gebaut.
 FROM alpine:${ALPINE_VERSION} AS webview-builder
@@ -35,6 +48,13 @@ FROM ${BASE_IMAGE}
 RUN mv /app/server/lib/generated /tmp/generated && rm -rf /app/server /app/dist
 COPY server/ /app/server/
 RUN rm -rf /app/server/lib/generated && mv /tmp/generated /app/server/lib/generated
+COPY --from=canvas-fix /c /tmp/canvas-fix
+RUN M=/app/node_modules/@napi-rs; \
+    if [ "$(uname -m)" = x86_64 ] && grep -q '"name": "@napi-rs/canvas-linux-x64-musl"' $M/canvas-linux-x64-musl/package.json 2>/dev/null; then \
+        rm -rf $M/canvas $M/canvas-linux-x64-musl && mv /tmp/canvas-fix/canvas /tmp/canvas-fix/canvas-linux-x64-musl $M/ \
+        && echo "canvas: AVX-freie Fassung eingesetzt"; \
+    else echo "canvas: Basis-Image hat den Fix schon, nichts ersetzt"; fi; \
+    rm -rf /tmp/canvas-fix
 COPY --from=client-builder /app/client/dist /app/dist
 COPY --from=webview-builder /b/nexterm-webview /usr/local/bin/nexterm-webview
 # Die Engine startet die Browser-Webview ohne Spracheinstellung (Locale "C").
