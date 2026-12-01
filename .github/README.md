@@ -7,6 +7,7 @@ Extended build of **[Nexterm](https://github.com/gnmyt/Nexterm)** (MIT) – the 
 
 - 🎙️ **Microphone for RDP sessions** – forward the browser microphone to the remote desktop (per-server switch)
 - 🌐 **Built-in browser** – sidebar button, bookmarks bar, start page, dark mode (site theme / forced / light), stays logged in (persistent cookies & storage)
+- 🖼️ **Images in the terminal** – SIXEL and iTerm inline images, e.g. fastfetch logos (`fastfetch --logo-type iterm --logo image.png`), chafa, img2sixel
 - 🎨 **Compact look** – smaller base font, slimmer tab bar and server list; sidebar with coloured tiles and quick light/dark toggle
 - 🐛 **Fix** – pages such as Grafana stayed empty in the built-in browser (webview started with locale `C`)
 

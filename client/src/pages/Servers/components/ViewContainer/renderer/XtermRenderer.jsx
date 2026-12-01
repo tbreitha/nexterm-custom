@@ -6,6 +6,7 @@ import { useKeymaps, matchesKeybind, isMac } from "@/common/contexts/KeymapConte
 import { Terminal as Xterm } from "@xterm/xterm";
 import { usePreferences } from "@/common/contexts/PreferencesContext.jsx";
 import { FitAddon } from "@xterm/addon-fit";
+import { ImageAddon } from "@xterm/addon-image";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator, useContextMenu } from "@/common/components/ContextMenu";
 import CommandSuggestion from "./components/CommandSuggestion";
 import SnippetsMenu from "./components/SnippetsMenu";
@@ -456,6 +457,8 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
 
         const fitAddon = new FitAddon();
         term.loadAddon(fitAddon);
+        // Bilder im Terminal (SIXEL und iTerm-Inline-Images), z. B. für fastfetch-Logos, chafa, img2sixel
+        term.loadAddon(new ImageAddon({ sixelSupport: true, iipSupport: true, storageLimit: 64 }));
         term.open(ref.current);
 
         const computePasswordHintPosition = () => {
