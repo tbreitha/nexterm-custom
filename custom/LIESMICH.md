@@ -1,7 +1,27 @@
 # nexterm-custom
 
 Erweiterte Variante von [Nexterm](https://github.com/gnmyt/Nexterm) (MIT-Lizenz) – dem Open-Source-Server-Manager
-für SSH, VNC und RDP. Der Branch **custom** ist das offizielle Nexterm (Version in [`BASIS`](BASIS))
+für SSH, VNC und RDP.
+
+## Was ist Nexterm?
+
+Nexterm ist ein **selbst gehosteter, webbasierter Fernzugriffs-Client**: alle Server in einem Browser-Tab, auf dem
+Gerät, an dem man sitzt, muss nichts installiert werden.
+
+- 💻 **SSH-Terminal** im Browser (Tabs, Snippets, Sitzungsaufzeichnung)
+- 🖥️ **Remote-Desktop per RDP und VNC** – Windows- und Linux-Desktops direkt im Browser
+- 🌐 **Eingebauter Web-Browser** – Weboberflächen öffnen, die nur im Netz des Servers erreichbar sind (Router, NAS, Proxmox, Grafana …)
+- 📁 **SFTP-Dateimanager** – Dateien hoch- und herunterladen und bearbeiten
+- 🐳 **Docker-Apps bereitstellen** und **Proxmox** LXC/QEMU verwalten
+- 📊 Server-Überwachung, Wake-on-LAN
+- 🔐 Benutzer und Organisationen, Zwei-Faktor-Anmeldung, OIDC-Single-Sign-on; Zugangsdaten verschlüsselt gespeichert
+
+Typischer Einsatz: ein Nexterm-Container im Heimnetz oder auf einem VPS, per HTTPS erreichbar – dann sind alle
+Server, Desktops und Weboberflächen aus jedem Browser erreichbar, auch vom gesperrten Firmen-PC oder Tablet.
+
+## Was diese Variante ergänzt
+
+Der Branch **custom** ist das offizielle Nexterm (Version in [`BASIS`](BASIS))
 plus einige Erweiterungen:
 
 - **Mikrofon in RDP-Sitzungen** (z. B. für Spracheingabe auf dem entfernten Rechner)

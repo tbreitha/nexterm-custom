@@ -3,6 +3,22 @@
 Extended build of **[Nexterm](https://github.com/gnmyt/Nexterm)** (MIT) – the open-source server manager for SSH, VNC and RDP.
 *Erweiterte Variante von Nexterm – Beschreibung auf Deutsch: [custom/LIESMICH.md](../custom/LIESMICH.md)*
 
+## What is Nexterm?
+
+Nexterm is a **self-hosted, web-based remote access client** – all your servers in one browser tab, no client
+software needed on the device you sit at:
+
+- 💻 **SSH terminal** in the browser (tabs, snippets, session recordings)
+- 🖥️ **Remote desktop via RDP and VNC** – Windows and Linux desktops right in the browser
+- 🌐 **Built-in web browser** – open web interfaces that are only reachable from the server's network (router, NAS, Proxmox, Grafana …)
+- 📁 **SFTP file manager** – upload, download and edit files
+- 🐳 **Docker app deployment** and **Proxmox** LXC/QEMU management
+- 📊 Server monitoring, Wake-on-LAN
+- 🔐 Users and organizations, two-factor authentication, OIDC single sign-on; credentials stored encrypted
+
+Typical use: one Nexterm container in the home lab or on a VPS, reachable via HTTPS – then every server, desktop
+and web interface is available from any browser, even on a locked-down work PC or a tablet.
+
 **Additions on top of the official release**
 
 - 🎙️ **Microphone for RDP sessions** – forward the browser microphone to the remote desktop (per-server switch)
