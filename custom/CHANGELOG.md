@@ -4,6 +4,14 @@ Eigene Erweiterungen gegenüber dem offiziellen [Nexterm](https://github.com/gnm
 Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel zurück zu
 `nexterm/aio` ist jederzeit möglich.
 
+## V1.3.2 – Basis: Nexterm v1.2.3-BETA
+
+### Geändert
+
+- **Ein-/Ausklapp-Knopf oben in der Seitenleiste** ist jetzt eine Kachel im Stil der übrigen Symbole (statt des bunten
+  Nexterm-Logos). Das Symbol zeigt die Richtung: Doppelpfeil nach links = Serverleiste einklappen, nach rechts = ausklappen.
+  Auch per Tastatur bedienbar (Tab, Enter/Leertaste).
+
 ## V1.3.1 – Basis: Nexterm v1.2.3-BETA
 
 ### Behoben

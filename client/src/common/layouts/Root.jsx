@@ -122,7 +122,7 @@ const AppContent = () => {
                                                                 ref={leftPaneRef}
                                                             >
                                                                 <Suspense fallback={<Loading />}>
-                                                                    <Sidebar onToggleCollapse={toggleLeftPane} />
+                                                                    <Sidebar onToggleCollapse={toggleLeftPane} collapsed={isLeftPaneCollapsed} />
                                                                 </Suspense>
                                                                 <div
                                                                     className="left-pane-slot"
