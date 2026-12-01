@@ -4,6 +4,17 @@ Eigene Erweiterungen gegenüber dem offiziellen [Nexterm](https://github.com/gnm
 Die Datenbank bleibt mit dem Original derselben Version kompatibel; ein Wechsel zurück zu
 `nexterm/aio` ist jederzeit möglich.
 
+## V1.3 – Basis: Nexterm v1.2.3-BETA
+
+### Neu
+
+- **Bilder im Terminal:** SSH-Terminals zeigen jetzt Grafiken im SIXEL-Format und im iTerm-Format
+  (Inline Images Protocol), z. B. Logos und Bilder von **fastfetch**, `chafa`, `img2sixel` oder `timg`.
+  - fastfetch mit Bild: `fastfetch --logo-type iterm --logo /pfad/bild.png` (PNG/JPEG, keine Umwandlung nötig)
+    oder `fastfetch --logo-type sixel --logo /pfad/bild.png` (fastfetch braucht dafür ImageMagick).
+  - Das Kitty-Grafikprotokoll (`--logo-type kitty`) wird nicht unterstützt.
+  - Programme können die Pixelgröße des Terminals abfragen (CSI 14/16/18 t), damit Bilder passend skaliert werden.
+
 ## V1.2 – Basis: Nexterm v1.2.3-BETA
 
 ### Behoben

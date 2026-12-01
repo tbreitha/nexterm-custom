@@ -7,6 +7,7 @@ plus einige Erweiterungen:
 - **Mikrofon in RDP-Sitzungen** (z. B. für Spracheingabe auf dem entfernten Rechner)
 - **Eingebauter Browser:** Knopf in der Seitenleiste, Lesezeichen, Startseite, Nachtmodus, angemeldet bleiben
 - **Seitenleiste:** kompakter, farbige Kacheln, Hell/Dunkel-Schnellumschalter
+- **Bilder im Terminal:** SIXEL- und iTerm-Grafiken, z. B. Logos von fastfetch (`--logo-type iterm`)
 - **Fehlerbehebung:** Grafana und andere Seiten blieben im eingebauten Browser leer
 
 Alle Details: [CHANGELOG.md](CHANGELOG.md)
