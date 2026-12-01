@@ -444,6 +444,31 @@ $nav-colors: (servers: (#4f7bff, #8b5cf6), monitoring: (#10b981, #06b6d4), snipp
     color: #64748b
     background: linear-gradient(135deg, rgba(#94a3b8, 0.18), rgba(#64748b, 0.18))
 
+// eigene Erweiterung: Ein-/Ausklapp-Knopf oben als Kachel im Stil der Navigation
+.sidebar .sidebar-logo.sidebar-collapse-toggle
+  width: 2.5rem
+  height: 2.5rem
+  border-radius: 0.8rem
+  color: #64748b
+  background: linear-gradient(135deg, rgba(#94a3b8, 0.18), rgba(#6366f1, 0.18))
+  outline: none
+  transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease
+
+  svg
+    width: 1.3rem
+    height: 1.3rem
+
+  &:hover
+    color: #6366f1
+    background: linear-gradient(135deg, rgba(#94a3b8, 0.3), rgba(#6366f1, 0.3))
+    transform: translateY(-1px) scale(1.05)
+
+  &:active
+    transform: scale(0.95)
+
+  &:focus-visible
+    box-shadow: colors.$focus-ring
+
 // eigene Erweiterung: Versionsanzeige unter dem Benutzer
 .custom-version
   margin-top: 0.3rem

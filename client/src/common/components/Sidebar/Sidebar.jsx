@@ -1,6 +1,5 @@
 import "./styles.sass";
-import NextermLogo from "@/common/components/NextermLogo";
-import { mdiCog, mdiLogout, mdiStarOutline, mdiLifebuoy, mdiServerNetwork, mdiPlus, mdiClose, mdiWeatherSunny, mdiWeatherNight, mdiThemeLightDark, mdiWeb, mdiServer, mdiChartBox, mdiCodeBraces, mdiShieldCheck } from "@mdi/js";
+import { mdiCog, mdiLogout, mdiStarOutline, mdiLifebuoy, mdiServerNetwork, mdiPlus, mdiClose, mdiWeatherSunny, mdiWeatherNight, mdiThemeLightDark, mdiWeb, mdiServer, mdiChartBox, mdiCodeBraces, mdiShieldCheck, mdiChevronDoubleLeft, mdiChevronDoubleRight } from "@mdi/js";
 import Icon from "@mdi/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useContext, useState, useRef, useEffect } from "react";
@@ -28,12 +27,12 @@ const CUSTOM_VERSION_INFO = ["nexterm-custom V" + CUSTOM_VERSION,
 // eigene Erweiterung: gefuellte Symbole fuer die farbigen Menuekacheln
 const NAV_ICONS = { servers: mdiServer, monitoring: mdiChartBox, snippets: mdiCodeBraces, audit: mdiShieldCheck };
 
-export const Sidebar = ({ onToggleCollapse }) => {
+export const Sidebar = ({ onToggleCollapse, collapsed = false }) => {
     const { t } = useTranslation();
     const location = useLocation();
     const navigate = useNavigate();
     const { logout, isConnectorMode, user, setAddingServer, hasPermission } = useContext(UserContext);
-    const { uiScale, themeMode, setTheme } = usePreferences();
+    const { themeMode, setTheme } = usePreferences();
     // eigene Erweiterung: schneller Umschalter Automatisch -> Hell -> Dunkel
     const THEME_CYCLE = { auto: "light", light: "dark", dark: "auto", oled: "auto" };
     const themeIcon = themeMode === "light" ? mdiWeatherSunny : (themeMode === "dark" || themeMode === "oled") ? mdiWeatherNight : mdiThemeLightDark;
@@ -85,7 +84,12 @@ export const Sidebar = ({ onToggleCollapse }) => {
                 }} />}
             <div className="sidebar-top">
                 <Tooltip text={t('common.sidebar.collapseTitle')}>
-                    <div className="sidebar-logo nexterm-logo" onClick={onToggleCollapse}><NextermLogo size={40 * uiScale} /></div>
+                    {/* eigene Erweiterung: Kachel im Stil der Navigation statt Nexterm-Logo */}
+                    <div role="button" tabIndex={0} aria-label={t('common.sidebar.collapseTitle')} aria-expanded={!collapsed}
+                         className="sidebar-logo sidebar-collapse-toggle" onClick={onToggleCollapse}
+                         onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggleCollapse?.(); } }}>
+                        <Icon path={collapsed ? mdiChevronDoubleRight : mdiChevronDoubleLeft} />
+                    </div>
                 </Tooltip>
                 <div className="sidebar-divider" />
                 <nav>
