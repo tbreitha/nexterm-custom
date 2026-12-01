@@ -28,7 +28,16 @@ DTAG="${TAG#v}"   # Docker-Tags ohne führendes v
 if [ "$TAG" != "$BASIS" ]; then
     echo "== Übertrage eigenen Änderungen von $BASIS auf $TAG"
     git branch -f "custom-vor-$TAG" HEAD
-    if ! git rebase -q --onto "$TAG" "$BASIS" custom; then
+    # README.md ist durch die eigene Beschreibung ersetzt: Änderungen des Originals daran werden verworfen,
+    # damit sie den Rebase nicht aufhalten. Jeder andere Konflikt bricht ab.
+    ok=1
+    git rebase -q --onto "$TAG" "$BASIS" custom || ok=0
+    while [ $ok = 0 ] && [ -d "$(git rev-parse --git-path rebase-merge)" ]; do
+        [ "$(git diff --name-only --diff-filter=U)" = README.md ] || break
+        git checkout -q --theirs README.md && git add README.md
+        GIT_EDITOR=true git rebase --continue >/dev/null 2>&1 && ok=1
+    done
+    if [ $ok = 0 ]; then
         git rebase --abort
         echo "!! Konflikte beim Übertragen auf $TAG – nichts gebaut, Stand unverändert." >&2
         echo "   (Sicherung des alten Stands: Branch custom-vor-$TAG)" >&2
