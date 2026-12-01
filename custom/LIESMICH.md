@@ -70,6 +70,23 @@ Wer schon das offizielle Nexterm betreibt, tauscht nur die Zeile `image:` aus un
 - Anmeldungen im Browser bleiben erhalten (Ordner `browser/` im Datenverzeichnis, gilt für alle Nexterm-Benutzer gemeinsam).
   Alle Anmeldungen vergessen: bei geschlossenem Browser den Ordner `browser/` löschen.
 
+### Kopieren und Einfügen in Firefox
+
+Firefox erlaubt Webseiten standardmäßig nicht, die Zwischenablage zu **lesen**. Deshalb geht Einfügen in Nexterm
+(Strg+Umschalt+V, Rechtsklick → Einfügen, Einfügen in RDP/VNC-Sitzungen) in Firefox zunächst nicht. Chrome und Edge
+fragen einmal nach und brauchen nichts davon.
+
+1. In der Adresszeile `about:config` eingeben und die Warnung bestätigen („Risiko akzeptieren und fortfahren“).
+2. Nach `dom.events.testing.asyncClipboard` suchen.
+3. Den Wert per Doppelklick auf **`true`** setzen.
+4. Firefox **komplett schließen und neu starten** (alle Fenster).
+
+Danach funktioniert Kopieren und Einfügen in beide Richtungen. Voraussetzung: Nexterm läuft über **HTTPS**
+(z. B. hinter einem Reverse-Proxy mit Zertifikat). Ist `privacy.resistFingerprinting` eingeschaltet, kann das die
+Zwischenablage zusätzlich blockieren – dann dort auf `false` stellen.
+
+> Hinweis: Die Einstellung gilt für alle Webseiten in diesem Firefox-Profil, nicht nur für Nexterm.
+
 ## Selbst bauen
 
 Voraussetzungen: `git`, die GitHub-CLI `gh` (angemeldet) und ein per SSH erreichbarer Docker-Host.

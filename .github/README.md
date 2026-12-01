@@ -66,6 +66,10 @@ Notes:
   Enable it per RDP server: *Edit server → Show settings → Microphone*.
 - Logins in the built-in browser are stored in `browser/` inside the data volume.
 - Already running the official Nexterm? Just replace the `image:` line and keep your `ENCRYPTION_KEY` and volume.
+- **Copy & paste in Firefox:** Firefox does not let web pages read the clipboard by default, so pasting into Nexterm
+  does not work at first. Open `about:config`, set **`dom.events.testing.asyncClipboard`** to **`true`** and restart
+  Firefox completely. Requires HTTPS; `privacy.resistFingerprinting` must be off. (Chrome/Edge just ask once.)
+  Note: the setting applies to all websites in that Firefox profile.
 
 Database-compatible with the official Nexterm of the same version – switch back any time with `nexterm/aio:latest`.
 
