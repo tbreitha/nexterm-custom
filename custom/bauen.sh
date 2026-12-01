@@ -81,7 +81,16 @@ IMG="ghcr.io/$GH_USER/nexterm-custom"
     docker push -q $IMG:$DTAG-$REV >/dev/null && docker push -q $IMG:latest >/dev/null; rc=\$?; \
     docker logout ghcr.io >/dev/null 2>&1; exit \$rc" && echo "== hochgeladen: $IMG:$DTAG-$REV und :latest"
 
-git push -q --force-with-lease origin custom
+# An jedes Push-Ziel von origin einzeln (z. B. GitHub + eigener Spiegel). Überschrieben wird nur ein Stand, der
+# dem letzten bekannten GitHub-Stand entspricht oder älter ist – unabhängige Änderungen dort brechen ab.
+LEASE=$(git rev-parse -q --verify refs/remotes/origin/custom || true)
+for url in $(git remote get-url --push --all origin); do
+    cur=$(git ls-remote "$url" refs/heads/custom | cut -f1)
+    if [ -n "$cur" ] && [ "$cur" != "$LEASE" ] && ! git merge-base --is-ancestor "$cur" "${LEASE:-HEAD}" 2>/dev/null; then
+        echo "!! $url: Branch custom wurde dort unabhängig geändert – nicht überschrieben" >&2; exit 1
+    fi
+    git push -q --force-with-lease="custom:$cur" "$url" custom
+done
 git tag -f "gebaut-$DTAG-$REV" >/dev/null && git push -q -f origin "gebaut-$DTAG-$REV"
 
 # GitHub-Release mit Changelog zu diesem Bau anlegen (bzw. aktualisieren)
