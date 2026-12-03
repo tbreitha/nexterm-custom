@@ -1,9 +1,10 @@
 # Kopieren nach custom/bauen.conf und anpassen (bauen.conf wird nicht eingecheckt).
 
 # Docker-Host, auf dem gebaut wird (SSH-Ziel, braucht Docker)
+# oder "lokal": auf diesem Rechner bauen (Docker muss hier laufen)
 BUILD_HOST=root@docker-host
 
-# Arbeitsordner auf dem Docker-Host
+# Arbeitsordner auf dem Docker-Host (bei lokal z. B. $HOME/nexterm-bau)
 BUILD_DIR=/opt/nexterm-custom
 
 # Fertiges Image nach ghcr.io/<GitHub-Benutzer>/nexterm-custom hochladen (1 = ja, 0 = nein)
